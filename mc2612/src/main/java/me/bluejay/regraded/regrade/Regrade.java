@@ -22,8 +22,7 @@ import java.util.Set;
  * Fill: bits of the block beneath, up to the interpolated elevation.
  * Cut: set blocks above the surface to air, convert the surface block, and
  * clear the bits above the surface elevation.
- * Plants, flowers and other non-solid blocks at and above the surface are
- * removed first so they cannot block the chisel.
+ * Ground litter is cleared. Tree parts and canopy are ignored (left in place).
  *
  * Continuity: if the TIN crosses into the block above (air), a solid material
  * block is placed there and processed immediately. If it crosses into the
@@ -112,7 +111,6 @@ public final class Regrade {
             }
         }
 
-        // Place a solid target if the block is air so the mutator can convert it.
         if (world.getBlockState(surface).isAir()) {
             world.setBlock(surface, mat, 3);
         }
@@ -157,7 +155,7 @@ public final class Regrade {
 
     /**
      * After all shaping, remove whole blocks above the highest shaped block.
-     * Never touches a block that was just chiseled.
+     * Skips shaped blocks and ignored blocks (trees).
      */
     private static int cutAboveShaped(ServerLevel world, int x, int z, Set<String> shaped) {
         int maxY = Integer.MIN_VALUE;
@@ -175,7 +173,9 @@ public final class Regrade {
             String key = x + "," + z + "," + y;
             if (shaped.contains(key)) continue;
             BlockPos above = new BlockPos(x, y, z);
-            if (world.getBlockState(above).isAir()) continue;
+            BlockState state = world.getBlockState(above);
+            if (state.isAir()) continue;
+            if (BlockFilter.isIgnored(state)) continue;
             world.setBlock(above, air, 3);
             lastCutBlocks++;
             written++;
@@ -183,8 +183,10 @@ public final class Regrade {
         return written;
     }
 
-    /** Remove plants, flowers and other non-solid blocks that block chiseling.
-     *  Skips any block we have already shaped in this call. */
+    /**
+     * Clear ground litter and other non-solid blockers. Skip tree parts and
+     * canopy so they stay. Skip any block already shaped in this call.
+     */
     private static void clearBlockers(ServerLevel world, BlockPos surface, Set<String> shaped) {
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int dy = 0; dy <= CUT_ABOVE; dy++) {
@@ -193,22 +195,30 @@ public final class Regrade {
             if (shaped.contains(key)) continue;
             BlockState state = world.getBlockState(pos);
             if (state.isAir()) continue;
-            if (!state.isSolidRender()) {
+            if (BlockFilter.isIgnored(state)) continue;
+            if (BlockFilter.isLitter(state) || !state.isSolidRender()) {
                 world.setBlock(pos, air, 3);
                 lastCutBlocks++;
             }
         }
     }
 
-    /** Block state to use for bits: the solid block at or just below the surface. */
+    /** Block state to use for bits: the solid block at or just below the surface.
+     *  Skips litter and ignored blocks. */
     private static BlockState materialBeneath(ServerLevel world, BlockPos surface) {
         BlockState here = world.getBlockState(surface);
-        if (!here.isAir() && here.isSolidRender() && here.getFluidState().isEmpty()) return here;
+        if (isUsableMaterial(here)) return here;
         for (int dy = 1; dy <= 4; dy++) {
             BlockState below = world.getBlockState(surface.below(dy));
-            if (!below.isAir() && below.isSolidRender() && below.getFluidState().isEmpty()) return below;
+            if (isUsableMaterial(below)) return below;
         }
         return ChiselsAndBitsApplicator.defaultMaterial();
+    }
+
+    private static boolean isUsableMaterial(BlockState state) {
+        if (state.isAir() || !state.isSolidRender() || !state.getFluidState().isEmpty()) return false;
+        if (BlockFilter.isLitter(state) || BlockFilter.isIgnored(state)) return false;
+        return true;
     }
 
     /**
