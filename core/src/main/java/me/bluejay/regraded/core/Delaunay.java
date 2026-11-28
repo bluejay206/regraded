@@ -54,6 +54,27 @@ public final class Delaunay {
         return Double.NaN;
     }
 
+    /** Triangle containing (easting, northing), or null if outside the convex hull. */
+    public Triangle triangleAt(double easting, double northing) {
+        if (points.size() < 3) return null;
+        for (Triangle t : triangles) {
+            SurveyPoint pa = points.get(t.a);
+            SurveyPoint pb = points.get(t.b);
+            SurveyPoint pc = points.get(t.c);
+            if (barycentric(easting, northing, pa, pb, pc) != null) return t;
+        }
+        return null;
+    }
+
+    /** True if (easting, northing) is inside the triangle. */
+    public boolean contains(Triangle t, double easting, double northing) {
+        if (t == null || points.size() < 3) return false;
+        SurveyPoint pa = points.get(t.a);
+        SurveyPoint pb = points.get(t.b);
+        SurveyPoint pc = points.get(t.c);
+        return barycentric(easting, northing, pa, pb, pc) != null;
+    }
+
     /** Build a Delaunay triangulation of the given points. */
     public static Delaunay build(List<SurveyPoint> points) {
         if (points == null || points.isEmpty()) return new Delaunay(List.of(), List.of());
@@ -136,7 +157,7 @@ public final class Delaunay {
         double w0 = 1.0 - w1 - w2;
         double eps = -1e-6;
         if (w0 < eps || w1 < eps || w2 < eps) return null;
-        return new double[]{w0, w2, w1}; // order matches a, b, c
+        return new double[]{w0, w2, w1};
     }
 
     private static void addEdge(Set<Long> seen, List<int[]> out, int i, int j) {

@@ -21,7 +21,6 @@ public final class TinSurface {
         double e = d.elevationAt(easting, northing);
         if (!Double.isNaN(e)) return e;
 
-        // Outside the convex hull: fall back to the nearest point.
         SurveyPoint nearest = null;
         double best = Double.MAX_VALUE;
         for (SurveyPoint p : points) {
@@ -34,6 +33,12 @@ public final class TinSurface {
             }
         }
         return nearest == null ? Double.NaN : nearest.elevation();
+    }
+
+    /** Triangle containing (easting, northing), or null if outside the convex hull. */
+    public static Delaunay.Triangle triangleAt(List<SurveyPoint> points, double easting, double northing) {
+        if (points == null || points.size() < 3) return null;
+        return triangulation(points).triangleAt(easting, northing);
     }
 
     /** Elevation range of the loaded points, or NaN if empty. */
