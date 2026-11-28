@@ -24,8 +24,7 @@ import java.util.Optional;
  * Holder/config.
  *
  * Batching: beginBatch opens one mutator and calls batch(); setBit/clearBit reuse it;
- * endBatch recalculates mutableStatistics (primary state, column statistics, light) then
- * calls close() so C&B commits a consistent block before the next target is touched.
+ * endBatch recalculates mutableStatistics, zeroes light_block, then calls close().
  */
 public final class ChiselsAndBitsApplicator implements BitApplicator {
     private static final String MOD_ID = "chiselsandbits";
@@ -42,6 +41,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     private static Method recalculate;
     private static Field mutableStatisticsField;
     private static Field storageField;
+    private static Field lightBlockField;
     private static Class<?> blockInformationClass;
     private static volatile boolean resolved = false;
     private static volatile boolean available = false;
@@ -95,6 +95,8 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
             Class<?> storageClass = Class.forName("mod.chiselsandbits.api.block.storage.StateEntryStorage");
             recalculate = statsClass.getDeclaredMethod("recalculate", LevelAccessor.class, storageClass, BlockPos.class);
             recalculate.setAccessible(true);
+            lightBlockField = statsClass.getDeclaredField("totalLightBlockLevel");
+            lightBlockField.setAccessible(true);
 
             resolved = true;
             available = true;
@@ -171,10 +173,9 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     }
 
     /**
-     * The per-bit path updates mutableStatistics on every setInAreaTarget.
-     * Batch close only calls setChanged(), so primary state, column statistics,
-     * and light data stay stale and the model shades from them. Force the same
-     * recalculate that ChiseledBlockEntity.rotate runs inside its batch.
+     * Recalculate statistics, then zero totalLightBlockLevel so the block
+     * reports light_block=0. C&B otherwise derives it from air exposure
+     * (totalLightBlockLevel / bits / 15), which shades occluded columns darker.
      */
     private static void recalculateStatistics() {
         if (currentWorld == null || currentPos == null || recalculate == null) return;
@@ -185,6 +186,9 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
             Object storage = storageField.get(be);
             if (stats == null || storage == null) return;
             recalculate.invoke(stats, currentWorld, storage, currentPos);
+            if (lightBlockField != null) {
+                lightBlockField.setInt(stats, 0);
+            }
         } catch (Exception e) {
             lastFailure = "statistics recalculate failed: " + describe(e);
         }
