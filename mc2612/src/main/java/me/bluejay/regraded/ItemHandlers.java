@@ -41,6 +41,9 @@ public final class ItemHandlers {
             if (stack.is(ModItems.REGRADE_AREA)) {
                 return regradeArea(sp, level);
             }
+            if (stack.is(ModItems.REGRADE_SURFACE)) {
+                return regradeSurface(sp, level);
+            }
             if (stack.is(ModItems.REMOVE_TOOL)) {
                 return removeChiseled(sp, level);
             }
@@ -102,6 +105,28 @@ public final class ItemHandlers {
         player.sendSystemMessage(Component.literal(
                 "Removed " + removed + " chiseled blocks, queued " + queued + " chunks around "
                         + center.x() + "," + center.z() + " (" + RegradeQueue.size() + " columns)."));
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Queue the TIN triangle under the raycast. Bits outside the edges are skipped. */
+    private static InteractionResult regradeSurface(ServerPlayer player, ServerLevel world) {
+        if (Points.size() == 0) {
+            player.sendSystemMessage(Component.literal("No points loaded."));
+            return InteractionResult.SUCCESS;
+        }
+        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            player.sendSystemMessage(Component.literal("No block in look direction."));
+            return InteractionResult.SUCCESS;
+        }
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        int queued = RegradeQueue.enqueueTriangle(world, pos.getX() + 0.5, -(pos.getZ() + 0.5), player);
+        if (queued < 0) {
+            player.sendSystemMessage(Component.literal("No TIN triangle under the target."));
+            return InteractionResult.SUCCESS;
+        }
+        player.sendSystemMessage(Component.literal(
+                "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;
     }
 

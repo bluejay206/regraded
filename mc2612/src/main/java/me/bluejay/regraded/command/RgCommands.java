@@ -41,7 +41,11 @@ public final class RgCommands {
                                 .then(Commands.literal("chunk")
                                         .executes(ctx -> regradeChunk(ctx.getSource()))
                                         .then(Commands.literal("raycast")
-                                                .executes(ctx -> regradeChunkRaycast(ctx.getSource())))))
+                                                .executes(ctx -> regradeChunkRaycast(ctx.getSource()))))
+                                .then(Commands.literal("surface")
+                                        .executes(ctx -> regradeSurface(ctx.getSource()))
+                                        .then(Commands.literal("raycast")
+                                                .executes(ctx -> regradeSurfaceRaycast(ctx.getSource())))))
                         .then(Commands.literal("remove")
                                 .then(Commands.literal("chunk")
                                         .executes(ctx -> removeChunk(ctx.getSource()))
@@ -127,6 +131,46 @@ public final class RgCommands {
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
         source.sendSuccess(() -> Component.literal("Queued column under raycast at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;
+    }
+
+    private static int regradeSurface(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            source.sendFailure(Component.literal("Surface regrade requires a player."));
+            return 0;
+        }
+        return regradeSurfaceAt(source, player, source.getPosition().x, -source.getPosition().z);
+    }
+
+    private static int regradeSurfaceRaycast(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            source.sendFailure(Component.literal("Raycast requires a player."));
+            return 0;
+        }
+        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("No block in look direction."));
+            return 0;
+        }
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        return regradeSurfaceAt(source, player, pos.getX() + 0.5, -(pos.getZ() + 0.5));
+    }
+
+    private static int regradeSurfaceAt(CommandSourceStack source, ServerPlayer player, double easting, double northing) {
+        if (Points.size() == 0) {
+            source.sendFailure(Component.literal("No points loaded. Use /rg import <csv> first."));
+            return 0;
+        }
+        ServerLevel world = source.getLevel();
+        int queued = RegradeQueue.enqueueTriangle(world, easting, northing, player);
+        if (queued < 0) {
+            source.sendFailure(Component.literal("No TIN triangle under the target."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(
+                "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."), false);
+        return queued;
     }
 
     private static int regradeChunk(CommandSourceStack source) {

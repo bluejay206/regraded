@@ -26,6 +26,11 @@ public final class ModItems {
             .setId(key("regrade_area"))
             .stacksTo(1)));
 
+    /** Queues the TIN triangle under the raycast. Bits outside the edges are skipped. */
+    public static final Item REGRADE_SURFACE = register("regrade_surface", new Item(new Item.Properties()
+            .setId(key("regrade_surface"))
+            .stacksTo(1)));
+
     public static final Item REMOVE_TOOL = register("remove_tool", new Item(new Item.Properties()
             .setId(key("remove_tool"))
             .stacksTo(1)));
