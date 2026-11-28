@@ -193,19 +193,20 @@ public final class Regrade {
     }
 
     /**
-     * Clear ground litter and other non-solid blockers. Skip tree parts and
-     * canopy so they stay. Skip any block already shaped in this call.
+     * Clear ground litter and other non-solid blockers from one below the
+     * surface up. Litter is cleared even if it is solid render. Tree parts
+     * and canopy are skipped. Skip any block already shaped in this call.
      */
     private static void clearBlockers(ServerLevel world, BlockPos surface, Set<String> shaped) {
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (int dy = 0; dy <= CUT_ABOVE; dy++) {
+        for (int dy = -1; dy <= CUT_ABOVE; dy++) {
             BlockPos pos = surface.above(dy);
             String key = pos.getX() + "," + pos.getZ() + "," + pos.getY();
             if (shaped.contains(key)) continue;
             BlockState state = world.getBlockState(pos);
             if (state.isAir()) continue;
             if (BlockFilter.isIgnored(state)) continue;
-            if (BlockFilter.isLitter(state) || !state.isSolidRender()) {
+            if (BlockFilter.isLitter(state) || !isUsableMaterial(state)) {
                 world.setBlock(pos, air, 3);
                 lastCutBlocks++;
             }
