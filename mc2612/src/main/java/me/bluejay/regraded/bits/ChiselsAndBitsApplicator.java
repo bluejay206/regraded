@@ -5,9 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Optional;
 
@@ -22,7 +24,8 @@ import java.util.Optional;
  * Holder/config.
  *
  * Batching: beginBatch opens one mutator and calls batch(); setBit/clearBit reuse it;
- * endBatch calls close() so C&B commits the block before the next target is touched.
+ * endBatch recalculates mutableStatistics (primary state, column statistics, light) then
+ * calls close() so C&B commits a consistent block before the next target is touched.
  */
 public final class ChiselsAndBitsApplicator implements BitApplicator {
     private static final String MOD_ID = "chiselsandbits";
@@ -36,6 +39,9 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     private static Method clearInAreaTarget;
     private static Method batchMethod;
     private static Method batchClose;
+    private static Method recalculate;
+    private static Field mutableStatisticsField;
+    private static Field storageField;
     private static Class<?> blockInformationClass;
     private static volatile boolean resolved = false;
     private static volatile boolean available = false;
@@ -43,6 +49,8 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
 
     private static Object currentMutator;
     private static Object currentBatch;
+    private static Level currentWorld;
+    private static BlockPos currentPos;
 
     private static synchronized boolean ensureResolved() {
         if (resolved && available) return true;
@@ -75,11 +83,18 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
             clearInAreaTarget = mutatorClass.getMethod("clearInAreaTarget", Vec3.class);
             batchMethod = mutatorClass.getMethod("batch");
 
-            // Close via the public interface. The concrete BatchMutationLock is a private
-            // inner record of ChiseledBlockEntity; reflecting close() on it throws
-            // IllegalAccessException under Java 25 / Fabric module boundaries.
             Class<?> batchInterface = Class.forName("mod.chiselsandbits.api.util.IBatchMutation");
             batchClose = batchInterface.getMethod("close");
+
+            Class<?> entityClass = Class.forName("mod.chiselsandbits.block.entities.ChiseledBlockEntity");
+            mutableStatisticsField = entityClass.getDeclaredField("mutableStatistics");
+            mutableStatisticsField.setAccessible(true);
+            storageField = entityClass.getDeclaredField("storage");
+            storageField.setAccessible(true);
+            Class<?> statsClass = Class.forName("mod.chiselsandbits.block.entities.ChiseledBlockEntity$MutableStatistics");
+            Class<?> storageClass = Class.forName("mod.chiselsandbits.api.block.storage.StateEntryStorage");
+            recalculate = statsClass.getDeclaredMethod("recalculate", LevelAccessor.class, storageClass, BlockPos.class);
+            recalculate.setAccessible(true);
 
             resolved = true;
             available = true;
@@ -127,17 +142,22 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
                 return;
             }
             currentBatch = batchMethod.invoke(currentMutator);
+            currentWorld = world;
+            currentPos = blockPos;
             lastFailure = null;
         } catch (Exception e) {
             lastFailure = describe(e);
             currentMutator = null;
             currentBatch = null;
+            currentWorld = null;
+            currentPos = null;
         }
     }
 
     @Override
     public void endBatch() {
         if (currentBatch != null && batchClose != null) {
+            recalculateStatistics();
             try {
                 batchClose.invoke(currentBatch);
             } catch (Exception e) {
@@ -146,6 +166,28 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
         }
         currentBatch = null;
         currentMutator = null;
+        currentWorld = null;
+        currentPos = null;
+    }
+
+    /**
+     * The per-bit path updates mutableStatistics on every setInAreaTarget.
+     * Batch close only calls setChanged(), so primary state, column statistics,
+     * and light data stay stale and the model shades from them. Force the same
+     * recalculate that ChiseledBlockEntity.rotate runs inside its batch.
+     */
+    private static void recalculateStatistics() {
+        if (currentWorld == null || currentPos == null || recalculate == null) return;
+        try {
+            BlockEntity be = currentWorld.getBlockEntity(currentPos);
+            if (be == null) return;
+            Object stats = mutableStatisticsField.get(be);
+            Object storage = storageField.get(be);
+            if (stats == null || storage == null) return;
+            recalculate.invoke(stats, currentWorld, storage, currentPos);
+        } catch (Exception e) {
+            lastFailure = "statistics recalculate failed: " + describe(e);
+        }
     }
 
     private Object mutator(Level world, BlockPos blockPos) throws Exception {
