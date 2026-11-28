@@ -1,7 +1,8 @@
 {
   "item.regraded.regrade_tool": "Regrade Tool",
   "item.regraded.regrade_chunk": "Regrade Chunk",
-  "item.regraded.remove_tool": "Remove Tool",
+  "item.regraded.regrade_area": "Regrade 3x3",
+  "item.regraded.remove_tool": "Remove Block",
   "item.regraded.remove_chunk": "Remove Chunk",
   "item.regraded.add_node": "Add Node",
   "item.regraded.add_node_player": "Add Node (Player)",

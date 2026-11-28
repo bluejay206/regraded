@@ -20,6 +20,7 @@ public final class ModTabs {
                 output.accept(ModItems.HUB);
                 output.accept(ModItems.REGRADE_TOOL);
                 output.accept(ModItems.REGRADE_CHUNK);
+                output.accept(ModItems.REGRADE_AREA);
                 output.accept(ModItems.REMOVE_TOOL);
                 output.accept(ModItems.REMOVE_CHUNK);
                 output.accept(ModItems.ADD_NODE);
