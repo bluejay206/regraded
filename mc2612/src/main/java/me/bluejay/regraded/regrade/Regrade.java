@@ -5,6 +5,7 @@ import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import me.bluejay.regraded.core.TinSurface;
+import me.bluejay.regraded.regrade.RegradeQueue.TriangleClip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -35,6 +36,8 @@ import java.util.Set;
  * reused for every continuity block, so a slope does not pick up a vertical
  * color gradient from layered terrain. Adjacent columns may differ.
  *
+ * When a TriangleClip is supplied, bits outside the triangle edges are skipped.
+ *
  * Mojang mappings / 26.1.2.
  *
  * Coordinate convention matches LevelHeaded and the white markers:
@@ -54,8 +57,12 @@ public final class Regrade {
     private Regrade() {}
 
     public static int column(ServerLevel world, int x, int z) {
+        return column(world, x, z, null);
+    }
+
+    public static int column(ServerLevel world, int x, int z, TriangleClip clip) {
         Set<String> shaped = new HashSet<>();
-        int written = shapeColumn(world, x, z, null, null, shaped);
+        int written = shapeColumn(world, x, z, null, null, shaped, clip);
         written += cutAboveShaped(world, x, z, shaped);
         return written;
     }
@@ -66,9 +73,10 @@ public final class Regrade {
      * {@code mat} is the locked material for this column; null on the primary
      * pass so it is sampled once at the surface. {@code shaped} collects every
      * (x,z,y) that was chiseled so the cut pass can leave them alone.
+     * {@code clip} skips bits outside a TIN triangle when non-null.
      */
     private static int shapeColumn(ServerLevel world, int x, int z, Integer targetY,
-                                   BlockState mat, Set<String> shaped) {
+                                   BlockState mat, Set<String> shaped, TriangleClip clip) {
         List<SurveyPoint> pts = Points.list().points();
         if (pts.isEmpty()) return 0;
         double elev = TinSurface.elevationAt(pts, x + 0.5, -(z + 0.5));
@@ -97,6 +105,7 @@ public final class Regrade {
             for (int bz = 0; bz < BITS; bz++) {
                 double easting = x + (bx + 0.5) / BITS;
                 double northing = -(z + (bz + 0.5) / BITS);
+                if (clip != null && !clip.contains(easting, northing)) continue;
                 double localElev = TinSurface.elevationAt(pts, easting, northing);
                 if (Double.isNaN(localElev)) continue;
                 int localY = (int) Math.floor(localElev);
@@ -144,10 +153,10 @@ public final class Regrade {
         }
 
         if (needsAbove) {
-            written += shapeColumn(world, x, z, surfaceY + 1, mat, shaped);
+            written += shapeColumn(world, x, z, surfaceY + 1, mat, shaped, clip);
         }
         if (needsBelow) {
-            written += shapeColumn(world, x, z, surfaceY - 1, mat, shaped);
+            written += shapeColumn(world, x, z, surfaceY - 1, mat, shaped, clip);
         }
 
         return written;
