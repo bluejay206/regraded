@@ -1,5 +1,9 @@
 package me.bluejay.regraded.regrade;
 
+import me.bluejay.regraded.core.Delaunay;
+import me.bluejay.regraded.core.Points;
+import me.bluejay.regraded.core.SurveyPoint;
+import me.bluejay.regraded.core.TinSurface;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -9,6 +13,7 @@ import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
@@ -20,6 +25,8 @@ import java.util.Set;
  *
  * Continuity across block boundaries is handled inline inside Regrade.column,
  * so the queue only drives primary (x,z) columns.
+ *
+ * Triangle jobs carry a clip so bits outside the TIN edges are skipped.
  */
 public final class RegradeQueue {
     private static final int COLUMNS_PER_TICK = 4;
@@ -35,7 +42,7 @@ public final class RegradeQueue {
     public static boolean isEmpty() { return QUEUE.isEmpty(); }
 
     public static void enqueueColumn(ServerLevel world, int x, int z, ServerPlayer reporter) {
-        add(world, x, z);
+        add(world, x, z, null);
         RegradeQueue.reporter = reporter;
         ensureRegistered();
     }
@@ -43,17 +50,56 @@ public final class RegradeQueue {
     public static void enqueueChunk(ServerLevel world, ChunkPos chunk, ServerPlayer reporter) {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                add(world, (chunk.x() << 4) + x, (chunk.z() << 4) + z);
+                add(world, (chunk.x() << 4) + x, (chunk.z() << 4) + z, null);
             }
         }
         RegradeQueue.reporter = reporter;
         ensureRegistered();
     }
 
-    private static void add(ServerLevel world, int x, int z) {
-        String key = x + "," + z;
+    /**
+     * Queue columns covering the TIN triangle that contains (easting, northing).
+     * Bits outside the triangle edges are skipped.
+     * Returns the number of columns queued, or -1 if no triangle contains the point.
+     */
+    public static int enqueueTriangle(ServerLevel world, double easting, double northing, ServerPlayer reporter) {
+        List<SurveyPoint> pts = Points.list().points();
+        Delaunay d = TinSurface.triangulation(pts);
+        Delaunay.Triangle t = d.triangleAt(easting, northing);
+        if (t == null) return -1;
+
+        SurveyPoint pa = pts.get(t.a());
+        SurveyPoint pb = pts.get(t.b());
+        SurveyPoint pc = pts.get(t.c());
+        TriangleClip clip = new TriangleClip(
+                pa.easting(), pa.northing(),
+                pb.easting(), pb.northing(),
+                pc.easting(), pc.northing());
+
+        int minX = (int) Math.floor(Math.min(pa.easting(), Math.min(pb.easting(), pc.easting())));
+        int maxX = (int) Math.floor(Math.max(pa.easting(), Math.max(pb.easting(), pc.easting())));
+        int minZ = (int) Math.floor(Math.min(-pa.northing(), Math.min(-pb.northing(), -pc.northing())));
+        int maxZ = (int) Math.floor(Math.max(-pa.northing(), Math.max(-pb.northing(), -pc.northing())));
+
+        int queued = 0;
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                double ce = x + 0.5;
+                double cn = -(z + 0.5);
+                if (!clip.contains(ce, cn)) continue;
+                add(world, x, z, clip);
+                queued++;
+            }
+        }
+        RegradeQueue.reporter = reporter;
+        ensureRegistered();
+        return queued;
+    }
+
+    private static void add(ServerLevel world, int x, int z, TriangleClip clip) {
+        String key = x + "," + z + (clip == null ? "" : ":t");
         if (!ENQUEUED.add(key)) return;
-        QUEUE.add(new Job(world, x, z));
+        QUEUE.add(new Job(world, x, z, clip));
     }
 
     public static void clear() {
@@ -75,7 +121,7 @@ public final class RegradeQueue {
         while (!QUEUE.isEmpty() && done < COLUMNS_PER_TICK) {
             Job job = QUEUE.poll();
             try {
-                written += Regrade.column(job.world, job.x, job.z);
+                written += Regrade.column(job.world, job.x, job.z, job.clip);
             } catch (Exception e) {
                 if (reporter != null) {
                     reporter.sendSystemMessage(Component.literal(
@@ -96,5 +142,21 @@ public final class RegradeQueue {
         }
     }
 
-    private record Job(ServerLevel world, int x, int z) {}
+    private record Job(ServerLevel world, int x, int z, TriangleClip clip) {}
+
+    /** Axis-aligned barycentric clip for one TIN triangle. */
+    public record TriangleClip(double ax, double az, double bx, double bz, double cx, double cz) {
+        public boolean contains(double easting, double northing) {
+            double v0x = cx - ax, v0z = cz - az;
+            double v1x = bx - ax, v1z = bz - az;
+            double v2x = easting - ax, v2z = northing - az;
+            double den = v0x * v1z - v1x * v0z;
+            if (Math.abs(den) < 1e-12) return false;
+            double w1 = (v2x * v1z - v1x * v2z) / den;
+            double w2 = (v0x * v2z - v2x * v0z) / den;
+            double w0 = 1.0 - w1 - w2;
+            double eps = -1e-6;
+            return w0 >= eps && w1 >= eps && w2 >= eps;
+        }
+    }
 }
