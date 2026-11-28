@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.ModItems;
 import me.bluejay.regraded.ReGradedMod;
+import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -16,8 +17,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Rebindable keys for ReGraded, matching LevelHeaded's key-per-action pattern.
  * Ctrl-Z stays the marker toggle so plain Z remains LevelHeaded's.
- * V (save point) adds a node at the player position when the rod tool is held,
- * matching LevelHeaded's rod capture.
+ * V adds a node at the player only when RgSettings.addNodeOnShot is on
+ * (off by default, so LevelHeaded shot saves do not also add nodes).
  */
 public final class KeyCommands {
 
@@ -49,7 +50,6 @@ public final class KeyCommands {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.getWindow() == null) return;
 
-            // Ctrl-Z is the established marker toggle (plain Z is LevelHeaded).
             long handle = client.getWindow().handle();
             boolean ctrl = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
                     || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
@@ -65,7 +65,7 @@ public final class KeyCommands {
                     PointMarkers.toggle();
                 }
             }
-            if (ADD_NODE_PLAYER != null) {
+            if (ADD_NODE_PLAYER != null && RgSettings.addNodeOnShot()) {
                 while (ADD_NODE_PLAYER.consumeClick()) {
                     addNodeAtPlayer(client);
                 }
