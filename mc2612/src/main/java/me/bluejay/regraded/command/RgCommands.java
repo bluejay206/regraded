@@ -45,7 +45,11 @@ public final class RgCommands {
                                 .then(Commands.literal("surface")
                                         .executes(ctx -> regradeSurface(ctx.getSource()))
                                         .then(Commands.literal("raycast")
-                                                .executes(ctx -> regradeSurfaceRaycast(ctx.getSource())))))
+                                                .executes(ctx -> regradeSurfaceRaycast(ctx.getSource()))))
+                                .then(Commands.literal("chunksurfaces")
+                                        .executes(ctx -> regradeChunkSurfaces(ctx.getSource()))
+                                        .then(Commands.literal("raycast")
+                                                .executes(ctx -> regradeChunkSurfacesRaycast(ctx.getSource())))))
                         .then(Commands.literal("remove")
                                 .then(Commands.literal("chunk")
                                         .executes(ctx -> removeChunk(ctx.getSource()))
@@ -170,6 +174,46 @@ public final class RgCommands {
         }
         source.sendSuccess(() -> Component.literal(
                 "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."), false);
+        return queued;
+    }
+
+    private static int regradeChunkSurfaces(CommandSourceStack source) {
+        if (Points.size() == 0) {
+            source.sendFailure(Component.literal("No points loaded. Use /rg import <csv> first."));
+            return 0;
+        }
+        ServerLevel world = source.getLevel();
+        BlockPos playerPos = BlockPos.containing(source.getPosition());
+        ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
+        int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, source.getPlayer());
+        source.sendSuccess(() -> Component.literal(
+                "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
+                        + " (" + queued + " columns inside TIN)."), false);
+        return queued;
+    }
+
+    private static int regradeChunkSurfacesRaycast(CommandSourceStack source) {
+        if (Points.size() == 0) {
+            source.sendFailure(Component.literal("No points loaded. Use /rg import <csv> first."));
+            return 0;
+        }
+        ServerPlayer player = source.getPlayer();
+        if (player == null) {
+            source.sendFailure(Component.literal("Raycast requires a player."));
+            return 0;
+        }
+        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            source.sendFailure(Component.literal("No block in look direction."));
+            return 0;
+        }
+        ServerLevel world = source.getLevel();
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
+        int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
+        source.sendSuccess(() -> Component.literal(
+                "Queued chunk surfaces under raycast " + chunk.x() + "," + chunk.z()
+                        + " (" + queued + " columns inside TIN)."), false);
         return queued;
     }
 

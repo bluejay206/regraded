@@ -44,6 +44,9 @@ public final class ItemHandlers {
             if (stack.is(ModItems.REGRADE_SURFACE)) {
                 return regradeSurface(sp, level);
             }
+            if (stack.is(ModItems.REGRADE_CHUNK_SURFACES)) {
+                return regradeChunkSurfaces(sp, level);
+            }
             if (stack.is(ModItems.REMOVE_TOOL)) {
                 return removeChiseled(sp, level);
             }
@@ -127,6 +130,20 @@ public final class ItemHandlers {
         }
         player.sendSystemMessage(Component.literal(
                 "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."));
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Queue only the columns in the targeted chunk that intersect the TIN. */
+    private static InteractionResult regradeChunkSurfaces(ServerPlayer player, ServerLevel world) {
+        if (Points.size() == 0) {
+            player.sendSystemMessage(Component.literal("No points loaded."));
+            return InteractionResult.SUCCESS;
+        }
+        ChunkPos chunk = targetedChunk(player);
+        int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
+        player.sendSystemMessage(Component.literal(
+                "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
+                        + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;
     }
 
