@@ -18,11 +18,15 @@ import java.util.List;
 /**
  * White 0.1 x 0.5 outline boxes at imported survey points, plus white lines
  * for the edges of the shared Delaunay triangulation used by TinSurface.
+ * Eight blue whiskers splay from the top center of each stake: 0.1 long,
+ * 30 degrees off zenith, in the eight cardinal directions.
  * Coordinates: x = easting, y = elevation, z = -northing (same as LevelHeaded).
  */
 public final class PointMarkers {
     private static final double HALF = 0.05;
     private static final double HEIGHT = 0.5;
+    private static final double WHISKER_LEN = 0.1;
+    private static final double WHISKER_OFF_ZENITH = Math.toRadians(30.0);
     private static boolean visible;
     private static boolean renderRegistered;
     /** Index of the node under the delete-tool crosshair, or -1. */
@@ -73,6 +77,7 @@ public final class PointMarkers {
                 double z = -p.northing();
                 if (cam.distanceToSqr(x, y, z) > 256 * 256) continue;
                 box(pose, lines, cam, x, y, z, 1.0f, 1.0f, 1.0f);
+                whiskers(pose, lines, cam, x, y + HEIGHT, z);
             }
             drawTin(points, cam, pose, lines);
         }
@@ -83,9 +88,26 @@ public final class PointMarkers {
             double y = h.elevation();
             double z = -h.northing();
             box(pose, lines, cam, x, y, z, 1.0f, 0.85f, 0.2f);
+            whiskers(pose, lines, cam, x, y + HEIGHT, z);
         }
 
         buffers.endBatch(RenderTypes.lines());
+    }
+
+    /**
+     * Eight blue rays from the top center of the stake. Each is 0.1 long and
+     * 30 degrees off zenith, spaced at 45 degrees (N, NE, E, SE, S, SW, W, NW).
+     */
+    private static void whiskers(PoseStack pose, VertexConsumer lines, Vec3 cam,
+                                 double x, double y, double z) {
+        double dy = WHISKER_LEN * Math.cos(WHISKER_OFF_ZENITH);
+        double horiz = WHISKER_LEN * Math.sin(WHISKER_OFF_ZENITH);
+        for (int i = 0; i < 8; i++) {
+            double ang = i * Math.PI / 4.0;
+            double dx = horiz * Math.sin(ang);
+            double dz = horiz * Math.cos(ang);
+            line(pose, lines, cam, x, y, z, x + dx, y + dy, z + dz, 0.25f, 0.55f, 1.0f);
+        }
     }
 
     /** White lines for the edges of the shared Delaunay triangulation. */

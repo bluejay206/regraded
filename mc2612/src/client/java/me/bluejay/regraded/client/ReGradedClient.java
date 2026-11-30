@@ -2,6 +2,7 @@ package me.bluejay.regraded.client;
 
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.ModItems;
+import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.client.screen.HubScreen;
 
 import me.bluejay.regraded.core.Points;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,9 +82,9 @@ public class ReGradedClient implements ClientModInitializer {
             PointMarkers.setHighlight(-1);
             return;
         }
-        var pos = ((BlockHitResult) hit).getBlockPos();
-        double easting = pos.getX() + 0.5;
-        double northing = -(pos.getZ() + 0.5);
+        Vec3 loc = ((BlockHitResult) hit).getLocation();
+        double easting = loc.x;
+        double northing = -loc.z;
         int idx = Points.list().nearestIndex(easting, northing, NODE_PICK_RANGE);
         PointMarkers.setHighlight(idx);
     }
@@ -94,16 +96,21 @@ public class ReGradedClient implements ClientModInitializer {
             mc.player.sendSystemMessage(Component.literal("No block in look direction."));
             return InteractionResult.SUCCESS;
         }
-        var pos = ((BlockHitResult) hit).getBlockPos();
-        // world X = easting, world Z = -northing
-        double easting = pos.getX() + 0.5;
-        double northing = -(pos.getZ() + 0.5);
-        double elevation = pos.getY() + 1.0;
+        Vec3 loc = ((BlockHitResult) hit).getLocation();
+        double easting = loc.x;
+        double northing = -loc.z;
+        double elevation = loc.y;
+        if (RgSettings.snapToBlock()) {
+            var block = ((BlockHitResult) hit).getBlockPos();
+            easting = block.getX() + 0.5;
+            northing = -(block.getZ() + 0.5);
+            elevation = block.getY();
+        }
         String id = "N" + (Points.size() + 1);
         Points.list().add(new SurveyPoint(id, easting, northing, elevation, "node"));
         JobStore.save();
         mc.player.sendSystemMessage(Component.literal(
-                String.format("Added node %s at %.1f, %.1f, %.1f", id, easting, northing, elevation)));
+                String.format("Added node %s at %.4f, %.4f, %.4f", id, easting, northing, elevation)));
         return InteractionResult.SUCCESS;
     }
 
@@ -114,9 +121,9 @@ public class ReGradedClient implements ClientModInitializer {
             mc.player.sendSystemMessage(Component.literal("No block in look direction."));
             return InteractionResult.SUCCESS;
         }
-        var pos = ((BlockHitResult) hit).getBlockPos();
-        double easting = pos.getX() + 0.5;
-        double northing = -(pos.getZ() + 0.5);
+        Vec3 loc = ((BlockHitResult) hit).getLocation();
+        double easting = loc.x;
+        double northing = -loc.z;
         boolean removed = Points.list().removeNear(easting, northing, NODE_PICK_RANGE);
         if (removed) {
             JobStore.save();

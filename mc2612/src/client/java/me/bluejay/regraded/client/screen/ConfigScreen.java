@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 public final class ConfigScreen extends Screen {
 
     private final Screen parent;
-    private Button shotNodeButton;
 
     public ConfigScreen(Screen parent) {
         super(Component.literal("ReGraded Configuration"));
@@ -19,22 +18,33 @@ public final class ConfigScreen extends Screen {
     @Override
     protected void init() {
         int x = (this.width - 200) / 2;
-        int y = this.height / 2 - 40;
+        int y = this.height / 2 - 50;
 
-        shotNodeButton = this.addRenderableWidget(Button.builder(shotNodeLabel(), b -> {
+        this.addRenderableWidget(Button.builder(shotNodeLabel(), b -> {
                     RgSettings.toggleAddNodeOnShot();
                     b.setMessage(shotNodeLabel());
                 })
                 .bounds(x, y, 200, 20)
                 .build());
 
+        this.addRenderableWidget(Button.builder(snapLabel(), b -> {
+                    RgSettings.toggleSnapToBlock();
+                    b.setMessage(snapLabel());
+                })
+                .bounds(x, y + 25, 200, 20)
+                .build());
+
         this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
-                .bounds(x, y + 30, 200, 20)
+                .bounds(x, y + 55, 200, 20)
                 .build());
     }
 
     private static Component shotNodeLabel() {
         return Component.literal("Add node on shot (V): " + (RgSettings.addNodeOnShot() ? "ON" : "OFF"));
+    }
+
+    private static Component snapLabel() {
+        return Component.literal("Snap node to block: " + (RgSettings.snapToBlock() ? "ON" : "OFF"));
     }
 
     @Override

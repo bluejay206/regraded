@@ -8,6 +8,10 @@ public final class RgSettings {
      *  so LevelHeaded shot saves do not pollute the point list. */
     private static boolean addNodeOnShot = false;
 
+    /** When true, Add Node snaps the hit to the block center (x.5, y.0, z.5).
+     *  Off by default so nodes land on the exact raycast location. */
+    private static boolean snapToBlock = false;
+
     private RgSettings() {}
 
     public static boolean addNodeOnShot() { return addNodeOnShot; }
@@ -15,4 +19,10 @@ public final class RgSettings {
     public static void setAddNodeOnShot(boolean value) { addNodeOnShot = value; }
 
     public static void toggleAddNodeOnShot() { addNodeOnShot = !addNodeOnShot; }
+
+    public static boolean snapToBlock() { return snapToBlock; }
+
+    public static void setSnapToBlock(boolean value) { snapToBlock = value; }
+
+    public static void toggleSnapToBlock() { snapToBlock = !snapToBlock; }
 }
