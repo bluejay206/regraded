@@ -18,14 +18,14 @@ import java.util.List;
 /**
  * White 0.1 x 0.5 outline boxes at imported survey points, plus white lines
  * for the edges of the shared Delaunay triangulation used by TinSurface.
- * Eight blue whiskers splay from the top center of each stake: 0.1 long,
+ * Eight blue whiskers splay from the top center of each stake: 0.25 long,
  * 30 degrees off zenith, in the eight cardinal directions.
  * Coordinates: x = easting, y = elevation, z = -northing (same as LevelHeaded).
  */
 public final class PointMarkers {
     private static final double HALF = 0.05;
     private static final double HEIGHT = 0.5;
-    private static final double WHISKER_LEN = 0.1;
+    private static final double WHISKER_LEN = 0.25;
     private static final double WHISKER_OFF_ZENITH = Math.toRadians(30.0);
     private static boolean visible;
     private static boolean renderRegistered;
@@ -95,7 +95,7 @@ public final class PointMarkers {
     }
 
     /**
-     * Eight blue rays from the top center of the stake. Each is 0.1 long and
+     * Eight blue rays from the top center of the stake. Each is 0.25 long and
      * 30 degrees off zenith, spaced at 45 degrees (N, NE, E, SE, S, SW, W, NW).
      */
     private static void whiskers(PoseStack pose, VertexConsumer lines, Vec3 cam,

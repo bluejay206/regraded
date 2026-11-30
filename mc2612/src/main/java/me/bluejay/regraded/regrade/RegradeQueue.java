@@ -27,6 +27,7 @@ import java.util.Set;
  * so the queue only drives primary (x,z) columns.
  *
  * Triangle jobs carry a clip so bits outside the TIN edges are skipped.
+ * Chunk-surface jobs carry a TinClip that tests against every triangle.
  */
 public final class RegradeQueue {
     private static final int COLUMNS_PER_TICK = 4;
@@ -55,6 +56,46 @@ public final class RegradeQueue {
         }
         RegradeQueue.reporter = reporter;
         ensureRegistered();
+    }
+
+    /**
+     * Queue columns in the chunk that intersect the TIN. Whole blocks whose
+     * footprint lies completely outside every triangle are skipped. Bits
+     * outside the TIN are skipped by the TinClip.
+     * Returns the number of columns queued.
+     */
+    public static int enqueueChunkSurfaces(ServerLevel world, ChunkPos chunk, ServerPlayer reporter) {
+        List<SurveyPoint> pts = Points.list().points();
+        if (pts.size() < 3) return 0;
+        Delaunay d = TinSurface.triangulation(pts);
+        TinClip clip = new TinClip(d);
+        int baseX = chunk.x() << 4;
+        int baseZ = chunk.z() << 4;
+        int queued = 0;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int wx = baseX + x;
+                int wz = baseZ + z;
+                if (!blockIntersectsTin(clip, wx, wz)) continue;
+                add(world, wx, wz, clip);
+                queued++;
+            }
+        }
+        RegradeQueue.reporter = reporter;
+        ensureRegistered();
+        return queued;
+    }
+
+    /** True if any corner or the center of the block is inside the TIN. */
+    private static boolean blockIntersectsTin(TinClip clip, int x, int z) {
+        double[] xs = {x, x + 1, x + 0.5};
+        double[] zs = {z, z + 1, z + 0.5};
+        for (double ex : xs) {
+            for (double ez : zs) {
+                if (clip.contains(ex, -ez)) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -96,8 +137,8 @@ public final class RegradeQueue {
         return queued;
     }
 
-    private static void add(ServerLevel world, int x, int z, TriangleClip clip) {
-        String key = x + "," + z + (clip == null ? "" : ":t");
+    private static void add(ServerLevel world, int x, int z, Clip clip) {
+        String key = x + "," + z + (clip == null ? "" : ":c");
         if (!ENQUEUED.add(key)) return;
         QUEUE.add(new Job(world, x, z, clip));
     }
@@ -142,10 +183,16 @@ public final class RegradeQueue {
         }
     }
 
-    private record Job(ServerLevel world, int x, int z, TriangleClip clip) {}
+    private record Job(ServerLevel world, int x, int z, Clip clip) {}
+
+    /** Clip that skips bits outside a region. */
+    public interface Clip {
+        boolean contains(double easting, double northing);
+    }
 
     /** Axis-aligned barycentric clip for one TIN triangle. */
-    public record TriangleClip(double ax, double az, double bx, double bz, double cx, double cz) {
+    public record TriangleClip(double ax, double az, double bx, double bz, double cx, double cz) implements Clip {
+        @Override
         public boolean contains(double easting, double northing) {
             double v0x = cx - ax, v0z = cz - az;
             double v1x = bx - ax, v1z = bz - az;
@@ -157,6 +204,14 @@ public final class RegradeQueue {
             double w0 = 1.0 - w1 - w2;
             double eps = -1e-6;
             return w0 >= eps && w1 >= eps && w2 >= eps;
+        }
+    }
+
+    /** Clip that accepts a point if it is inside any TIN triangle. */
+    public record TinClip(Delaunay triangulation) implements Clip {
+        @Override
+        public boolean contains(double easting, double northing) {
+            return triangulation.triangleAt(easting, northing) != null;
         }
     }
 }
