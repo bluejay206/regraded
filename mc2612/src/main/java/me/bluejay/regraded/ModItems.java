@@ -1,5 +1,6 @@
 package me.bluejay.regraded;
 
+import me.bluejay.regraded.item.ShimmerItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +31,12 @@ public final class ModItems {
     public static final Item REGRADE_SURFACE = register("regrade_surface", new Item(new Item.Properties()
             .setId(key("regrade_surface"))
             .stacksTo(1)));
+
+    /** Queues only the columns in the targeted chunk that intersect the TIN. */
+    public static final Item REGRADE_CHUNK_SURFACES = register("regrade_chunk_surfaces",
+            new ShimmerItem(new Item.Properties()
+                    .setId(key("regrade_chunk_surfaces"))
+                    .stacksTo(1)));
 
     public static final Item REMOVE_TOOL = register("remove_tool", new Item(new Item.Properties()
             .setId(key("remove_tool"))

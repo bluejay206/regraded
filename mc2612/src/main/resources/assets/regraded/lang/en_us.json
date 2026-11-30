@@ -3,6 +3,7 @@
   "item.regraded.regrade_chunk": "Regrade Chunk",
   "item.regraded.regrade_area": "Regrade 3x3",
   "item.regraded.regrade_surface": "Regrade Single Surface",
+  "item.regraded.regrade_chunk_surfaces": "Regrade Chunk Surfaces",
   "item.regraded.remove_tool": "Remove Block",
   "item.regraded.remove_chunk": "Remove Chunk",
   "item.regraded.add_node": "Add Node",

@@ -5,7 +5,7 @@ import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import me.bluejay.regraded.core.TinSurface;
-import me.bluejay.regraded.regrade.RegradeQueue.TriangleClip;
+import me.bluejay.regraded.regrade.RegradeQueue.Clip;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -36,7 +36,7 @@ import java.util.Set;
  * reused for every continuity block, so a slope does not pick up a vertical
  * color gradient from layered terrain. Adjacent columns may differ.
  *
- * When a TriangleClip is supplied, bits outside the triangle edges are skipped.
+ * When a Clip is supplied, bits outside the clip are skipped.
  *
  * Mojang mappings / 26.1.2.
  *
@@ -60,7 +60,7 @@ public final class Regrade {
         return column(world, x, z, null);
     }
 
-    public static int column(ServerLevel world, int x, int z, TriangleClip clip) {
+    public static int column(ServerLevel world, int x, int z, Clip clip) {
         Set<String> shaped = new HashSet<>();
         int written = shapeColumn(world, x, z, null, null, shaped, clip);
         written += cutAboveShaped(world, x, z, shaped);
@@ -73,10 +73,10 @@ public final class Regrade {
      * {@code mat} is the locked material for this column; null on the primary
      * pass so it is sampled once at the surface. {@code shaped} collects every
      * (x,z,y) that was chiseled so the cut pass can leave them alone.
-     * {@code clip} skips bits outside a TIN triangle when non-null.
+     * {@code clip} skips bits outside the clip when non-null.
      */
     private static int shapeColumn(ServerLevel world, int x, int z, Integer targetY,
-                                   BlockState mat, Set<String> shaped, TriangleClip clip) {
+                                   BlockState mat, Set<String> shaped, Clip clip) {
         List<SurveyPoint> pts = Points.list().points();
         if (pts.isEmpty()) return 0;
         double elev = TinSurface.elevationAt(pts, x + 0.5, -(z + 0.5));
