@@ -16,10 +16,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 
 /**
- * White 0.1 x 0.5 outline boxes at imported survey points, plus white lines
- * for the edges of the shared Delaunay triangulation used by TinSurface.
- * Eight blue whiskers splay from the top center of each stake: 0.25 long,
- * 30 degrees off zenith, in the eight cardinal directions.
+ * White 0.1 x 0.5 outline boxes hanging down from imported survey points,
+ * plus white lines for the edges of the shared Delaunay triangulation used
+ * by TinSurface. Eight blue whiskers splay from the top center of each stake
+ * (the actual point coordinates): 0.25 long, 30 degrees off zenith, in the
+ * eight cardinal directions.
  * Coordinates: x = easting, y = elevation, z = -northing (same as LevelHeaded).
  */
 public final class PointMarkers {
@@ -77,7 +78,7 @@ public final class PointMarkers {
                 double z = -p.northing();
                 if (cam.distanceToSqr(x, y, z) > 256 * 256) continue;
                 box(pose, lines, cam, x, y, z, 1.0f, 1.0f, 1.0f);
-                whiskers(pose, lines, cam, x, y + HEIGHT, z);
+                whiskers(pose, lines, cam, x, y, z);
             }
             drawTin(points, cam, pose, lines);
         }
@@ -88,15 +89,16 @@ public final class PointMarkers {
             double y = h.elevation();
             double z = -h.northing();
             box(pose, lines, cam, x, y, z, 1.0f, 0.85f, 0.2f);
-            whiskers(pose, lines, cam, x, y + HEIGHT, z);
+            whiskers(pose, lines, cam, x, y, z);
         }
 
         buffers.endBatch(RenderTypes.lines());
     }
 
     /**
-     * Eight blue rays from the top center of the stake. Each is 0.25 long and
-     * 30 degrees off zenith, spaced at 45 degrees (N, NE, E, SE, S, SW, W, NW).
+     * Eight blue rays from the top center of the stake (the point coordinates).
+     * Each is 0.25 long and 30 degrees off zenith, spaced at 45 degrees
+     * (N, NE, E, SE, S, SW, W, NW).
      */
     private static void whiskers(PoseStack pose, VertexConsumer lines, Vec3 cam,
                                  double x, double y, double z) {
@@ -125,11 +127,11 @@ public final class PointMarkers {
         }
     }
 
-    /** White 0.1 x 0.5 outline box at a point. Color is per-call so the hover can be yellow. */
+    /** White 0.1 x 0.5 outline box hanging down from the point. Color is per-call so the hover can be yellow. */
     private static void box(PoseStack pose, VertexConsumer lines, Vec3 cam,
                             double x, double y, double z, float r, float g, float b) {
         double x0 = x - HALF, x1 = x + HALF;
-        double y0 = y, y1 = y + HEIGHT;
+        double y0 = y - HEIGHT, y1 = y;
         double z0 = z - HALF, z1 = z + HALF;
         line(pose, lines, cam, x0, y0, z0, x1, y0, z0, r, g, b);
         line(pose, lines, cam, x1, y0, z0, x1, y0, z1, r, g, b);
