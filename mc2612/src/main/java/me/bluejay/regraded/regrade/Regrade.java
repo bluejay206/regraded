@@ -36,7 +36,8 @@ import java.util.Set;
  * reused for every continuity block, so a slope does not pick up a vertical
  * color gradient from layered terrain. Adjacent columns may differ.
  *
- * When a Clip is supplied, bits outside the clip are skipped.
+ * When a Clip is supplied, bits outside the clip are cleared to air so no
+ * partial-block artifacts remain past the TIN edge.
  *
  * Mojang mappings / 26.1.2.
  *
@@ -73,7 +74,7 @@ public final class Regrade {
      * {@code mat} is the locked material for this column; null on the primary
      * pass so it is sampled once at the surface. {@code shaped} collects every
      * (x,z,y) that was chiseled so the cut pass can leave them alone.
-     * {@code clip} skips bits outside the clip when non-null.
+     * {@code clip} clears bits outside the clip when non-null.
      */
     private static int shapeColumn(ServerLevel world, int x, int z, Integer targetY,
                                    BlockState mat, Set<String> shaped, Clip clip) {
@@ -101,11 +102,15 @@ public final class Regrade {
         int[][] localYMap = new int[BITS][BITS];
         int[][] localBitMap = new int[BITS][BITS];
         boolean[][] valid = new boolean[BITS][BITS];
+        boolean[][] outside = new boolean[BITS][BITS];
         for (int bx = 0; bx < BITS; bx++) {
             for (int bz = 0; bz < BITS; bz++) {
                 double easting = x + (bx + 0.5) / BITS;
                 double northing = -(z + (bz + 0.5) / BITS);
-                if (clip != null && !clip.contains(easting, northing)) continue;
+                if (clip != null && !clip.contains(easting, northing)) {
+                    outside[bx][bz] = true;
+                    continue;
+                }
                 double localElev = TinSurface.elevationAt(pts, easting, northing);
                 if (Double.isNaN(localElev)) continue;
                 int localY = (int) Math.floor(localElev);
@@ -130,6 +135,15 @@ public final class Regrade {
 
             for (int bx = 0; bx < BITS; bx++) {
                 for (int bz = 0; bz < BITS; bz++) {
+                    if (outside[bx][bz]) {
+                        for (int by = 0; by < BITS; by++) {
+                            if (app.clearBit(world, surface, bx, by, bz)) {
+                                lastClearedBits++;
+                                written++;
+                            }
+                        }
+                        continue;
+                    }
                     if (!valid[bx][bz]) continue;
                     int localY = localYMap[bx][bz];
                     int localBit = localBitMap[bx][bz];
