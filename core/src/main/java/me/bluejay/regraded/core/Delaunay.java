@@ -1,23 +1,33 @@
 package me.bluejay.regraded.core;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * 2D Delaunay triangulation (Bowyer-Watson) on (easting, northing).
  * Shared by TinSurface (barycentric elevation) and PointMarkers (edge lines).
+ *
+ * After construction a grid spatial index is built over triangle AABBs so
+ * point-in-triangle queries test only the candidates that can cover the
+ * sample. Long edges that span far beyond a chunk stay correct.
  */
 public final class Delaunay {
     public record Triangle(int a, int b, int c) {}
 
+    private static final double CELL = 16.0;
+
     private final List<SurveyPoint> points;
     private final List<Triangle> triangles;
+    private final Map<Long, List<Integer>> grid;
 
     private Delaunay(List<SurveyPoint> points, List<Triangle> triangles) {
         this.points = points;
         this.triangles = triangles;
+        this.grid = buildGrid(points, triangles);
     }
 
     public List<SurveyPoint> points() { return points; }
@@ -43,24 +53,26 @@ public final class Delaunay {
     public double elevationAt(double easting, double northing) {
         if (points.isEmpty()) return Double.NaN;
         if (points.size() == 1) return points.get(0).elevation();
-        for (Triangle t : triangles) {
-            SurveyPoint pa = points.get(t.a);
-            SurveyPoint pb = points.get(t.b);
-            SurveyPoint pc = points.get(t.c);
-            double[] bary = barycentric(easting, northing, pa, pb, pc);
-            if (bary == null) continue;
-            return bary[0] * pa.elevation() + bary[1] * pb.elevation() + bary[2] * pc.elevation();
-        }
-        return Double.NaN;
+        Triangle t = triangleAt(easting, northing);
+        if (t == null) return Double.NaN;
+        SurveyPoint pa = points.get(t.a());
+        SurveyPoint pb = points.get(t.b());
+        SurveyPoint pc = points.get(t.c());
+        double[] bary = barycentric(easting, northing, pa, pb, pc);
+        if (bary == null) return Double.NaN;
+        return bary[0] * pa.elevation() + bary[1] * pb.elevation() + bary[2] * pc.elevation();
     }
 
     /** Triangle containing (easting, northing), or null if outside the convex hull. */
     public Triangle triangleAt(double easting, double northing) {
         if (points.size() < 3) return null;
-        for (Triangle t : triangles) {
-            SurveyPoint pa = points.get(t.a);
-            SurveyPoint pb = points.get(t.b);
-            SurveyPoint pc = points.get(t.c);
+        List<Integer> candidates = candidates(easting, northing);
+        if (candidates == null) return null;
+        for (int idx : candidates) {
+            Triangle t = triangles.get(idx);
+            SurveyPoint pa = points.get(t.a());
+            SurveyPoint pb = points.get(t.b());
+            SurveyPoint pc = points.get(t.c());
             if (barycentric(easting, northing, pa, pb, pc) != null) return t;
         }
         return null;
@@ -69,9 +81,9 @@ public final class Delaunay {
     /** True if (easting, northing) is inside the triangle. */
     public boolean contains(Triangle t, double easting, double northing) {
         if (t == null || points.size() < 3) return false;
-        SurveyPoint pa = points.get(t.a);
-        SurveyPoint pb = points.get(t.b);
-        SurveyPoint pc = points.get(t.c);
+        SurveyPoint pa = points.get(t.a());
+        SurveyPoint pb = points.get(t.b());
+        SurveyPoint pc = points.get(t.c());
         return barycentric(easting, northing, pa, pb, pc) != null;
     }
 
@@ -140,6 +152,46 @@ public final class Delaunay {
             result.add(new Triangle(t.a, t.b, t.c));
         }
         return new Delaunay(copy, result);
+    }
+
+    /** Grid of triangle indices by AABB. Cell size is 16 world units. */
+    private static Map<Long, List<Integer>> buildGrid(List<SurveyPoint> points, List<Triangle> triangles) {
+        Map<Long, List<Integer>> grid = new HashMap<>();
+        if (points.size() < 3 || triangles.isEmpty()) return grid;
+        for (int i = 0; i < triangles.size(); i++) {
+            Triangle t = triangles.get(i);
+            SurveyPoint pa = points.get(t.a());
+            SurveyPoint pb = points.get(t.b());
+            SurveyPoint pc = points.get(t.c());
+            double minX = Math.min(pa.easting(), Math.min(pb.easting(), pc.easting()));
+            double maxX = Math.max(pa.easting(), Math.max(pb.easting(), pc.easting()));
+            double minZ = Math.min(pa.northing(), Math.min(pb.northing(), pc.northing()));
+            double maxZ = Math.max(pa.northing(), Math.max(pb.northing(), pc.northing()));
+            int x0 = cell(minX), x1 = cell(maxX);
+            int z0 = cell(minZ), z1 = cell(maxZ);
+            for (int cx = x0; cx <= x1; cx++) {
+                for (int cz = z0; cz <= z1; cz++) {
+                    long key = cellKey(cx, cz);
+                    grid.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+                }
+            }
+        }
+        return grid;
+    }
+
+    /** Candidate triangle indices for a query point (the cell that contains it). */
+    private List<Integer> candidates(double easting, double northing) {
+        int cx = cell(easting);
+        int cz = cell(northing);
+        return grid.get(cellKey(cx, cz));
+    }
+
+    private static int cell(double v) {
+        return (int) Math.floor(v / CELL);
+    }
+
+    private static long cellKey(int cx, int cz) {
+        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
     }
 
     /** Barycentric coordinates if (x,z) is inside triangle abc, else null. */
