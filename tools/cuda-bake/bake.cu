@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -28,6 +29,8 @@ struct GridHeader {
     int32_t width;
     int32_t height;
 };
+
+static const int MAX_SIDE = 8192;
 
 static int cellOf(double v, double cell) {
     return (int)std::floor(v / cell);
@@ -119,6 +122,10 @@ static bool loadCsv(const std::string &path, std::vector<Point> &points) {
 
 static void writeGrid(const std::string &path, const GridHeader &h, const std::vector<float> &data) {
     std::ofstream out(path, std::ios::binary);
+    if (!out) {
+        std::cerr << "Cannot open " << path << " for writing\n";
+        return;
+    }
     auto writeI = [&](int32_t v) {
         uint32_t u = (uint32_t)v;
         char b[4] = {(char)(u & 0xff), (char)((u >> 8) & 0xff),
@@ -147,6 +154,8 @@ static void writeGrid(const std::string &path, const GridHeader &h, const std::v
     writeI(h.width);
     writeI(h.height);
     for (float v : data) writeF(v);
+    out.flush();
+    if (!out) std::cerr << "Write failed\n";
 }
 
 int main(int argc, char **argv) {
@@ -157,6 +166,10 @@ int main(int argc, char **argv) {
     std::string csvPath = argv[1];
     std::string outPath = argv[2];
     double cell = argc > 3 ? std::stod(argv[3]) : 1.0;
+    if (cell <= 0) {
+        std::cerr << "cellSize must be positive\n";
+        return 1;
+    }
 
     std::vector<Point> points;
     if (!loadCsv(csvPath, points)) {
@@ -171,6 +184,11 @@ int main(int argc, char **argv) {
         minE = std::min(minE, p.e); maxE = std::max(maxE, p.e);
         minN = std::min(minN, p.n); maxN = std::max(maxN, p.n);
     }
+    std::cout << "Easting  " << minE << " .. " << maxE
+              << "  (span " << (maxE - minE) << ")\n";
+    std::cout << "Northing " << minN << " .. " << maxN
+              << "  (span " << (maxN - minN) << ")\n";
+
     // Pad by one cell
     minE -= cell; maxE += cell;
     minN -= cell; maxN += cell;
@@ -179,6 +197,15 @@ int main(int argc, char **argv) {
     int height = (int)std::ceil((maxN - minN) / cell);
     if (width < 2) width = 2;
     if (height < 2) height = 2;
+
+    if (width > MAX_SIDE || height > MAX_SIDE) {
+        double need = std::max((maxE - minE) / MAX_SIDE, (maxN - minN) / MAX_SIDE);
+        std::cerr << "Grid " << width << " x " << height
+                  << " is too large (max " << MAX_SIDE << " on a side).\n";
+        std::cerr << "Re-run with a larger cell size, for example "
+                  << std::ceil(need) << "\n";
+        return 1;
+    }
     std::cout << "Grid " << width << " x " << height << " @ " << cell << "\n";
 
     // Build point index
@@ -186,6 +213,8 @@ int main(int argc, char **argv) {
     int originCz = cellOf(minN, cell);
     int gridW = cellOf(maxE, cell) - originCx + 1;
     int gridH = cellOf(maxN, cell) - originCz + 1;
+    if (gridW < 1) gridW = 1;
+    if (gridH < 1) gridH = 1;
     std::unordered_map<uint64_t, std::vector<int>> buckets;
     for (int i = 0; i < (int)points.size(); i++) {
         int cx = cellOf(points[i].e, cell);
@@ -207,7 +236,13 @@ int main(int argc, char **argv) {
     }
     offsets[gridW * gridH] = (int)flat.size();
 
-    std::vector<float> data(width * height);
+    std::vector<float> data;
+    try {
+        data.resize((size_t)width * (size_t)height);
+    } catch (const std::bad_alloc &) {
+        std::cerr << "Out of memory allocating grid\n";
+        return 1;
+    }
 
 #ifdef USE_CUDA
     Point *dPoints;
@@ -267,7 +302,7 @@ int main(int argc, char **argv) {
                 }
                 if (found && r > 0) break;
             }
-            data[z * width + x] = found ? bestZ : 0.0f;
+            data[(size_t)z * width + x] = found ? bestZ : 0.0f;
         }
     }
     std::cout << "Baked on CPU\n";
