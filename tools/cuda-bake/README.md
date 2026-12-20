@@ -1,6 +1,7 @@
 # regraded-bake
 
-Offline tool that turns a PNEZD CSV into an elevation grid the mod can load.
+Offline tool that turns one or more PNEZD CSVs into a single elevation grid
+the mod can load.
 
 ## Build
 
@@ -16,14 +17,15 @@ Otherwise it builds and runs the identical CPU path.
 ## Run
 
 ```bash
-./regraded-bake survey.csv survey.elev.bin 1.0
+./regraded-bake a.csv b.csv combined.elev.bin 1.0
 ```
 
-- First argument: PNEZD CSV (Point,Northing,Easting,Elevation,...)
-- Second: output file (place next to the CSV the mod imports)
-- Third (optional): cell size in world units (default 1.0)
+- One or more PNEZD CSVs (Point,Northing,Easting,Elevation,...)
+- Output file (place next to the CSV the mod imports, matching its base name)
+- Optional trailing number: cell size in world units (default 1.0)
 
-The output matches the format read by `ElevationGrid.java`.
+All input files are combined before the bake, so the grid covers the union
+of their points. The output matches the format read by `ElevationGrid.java`.
 
 ## Current bake
 

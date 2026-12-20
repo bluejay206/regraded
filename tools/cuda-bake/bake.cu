@@ -1,6 +1,6 @@
 // Offline elevation grid baker for ReGraded.
-// Reads a PNEZD CSV, builds a spatial point index, and writes an ElevationGrid
-// binary (magic RGRD) that the mod can load.
+// Reads one or more PNEZD CSVs, builds a spatial point index, and writes an
+// ElevationGrid binary (magic RGRD) that the mod can load.
 //
 // Build with CUDA if available; otherwise the same source compiles as C++
 // and uses the CPU path.
@@ -97,9 +97,10 @@ __global__ void bakeKernel(float *out, int w, int h,
 }
 #endif
 
-static bool loadCsv(const std::string &path, std::vector<Point> &points) {
+static int loadCsv(const std::string &path, std::vector<Point> &points) {
     std::ifstream in(path);
-    if (!in) return false;
+    if (!in) return -1;
+    int added = 0;
     std::string line;
     while (std::getline(in, line)) {
         if (line.empty() || line[0] == 'P' || line[0] == 'p') continue;
@@ -115,9 +116,10 @@ static bool loadCsv(const std::string &path, std::vector<Point> &points) {
             p.e = std::stod(e);
             p.z = std::stod(z);
             points.push_back(p);
+            added++;
         } catch (...) {}
     }
-    return !points.empty();
+    return added;
 }
 
 static void writeGrid(const std::string &path, const GridHeader &h, const std::vector<float> &data) {
@@ -158,25 +160,49 @@ static void writeGrid(const std::string &path, const GridHeader &h, const std::v
     if (!out) std::cerr << "Write failed\n";
 }
 
+static bool isNumber(const std::string &s) {
+    if (s.empty()) return false;
+    char *end = nullptr;
+    std::strtod(s.c_str(), &end);
+    return end != s.c_str() && *end == '\0';
+}
+
 int main(int argc, char **argv) {
     if (argc < 3) {
-        std::cerr << "Usage: regraded-bake <points.csv> <out.elev.bin> [cellSize]\n";
+        std::cerr << "Usage: regraded-bake <a.csv> [b.csv ...] <out.elev.bin> [cellSize]\n";
         return 1;
     }
-    std::string csvPath = argv[1];
-    std::string outPath = argv[2];
-    double cell = argc > 3 ? std::stod(argv[3]) : 1.0;
+
+    double cell = 1.0;
+    int last = argc - 1;
+    if (isNumber(argv[last])) {
+        cell = std::stod(argv[last]);
+        last--;
+    }
     if (cell <= 0) {
         std::cerr << "cellSize must be positive\n";
         return 1;
     }
-
-    std::vector<Point> points;
-    if (!loadCsv(csvPath, points)) {
-        std::cerr << "Failed to load points from " << csvPath << "\n";
+    if (last < 2) {
+        std::cerr << "Need at least one CSV and an output path\n";
         return 1;
     }
-    std::cout << "Loaded " << points.size() << " points\n";
+    std::string outPath = argv[last];
+
+    std::vector<Point> points;
+    for (int i = 1; i < last; i++) {
+        int n = loadCsv(argv[i], points);
+        if (n < 0) {
+            std::cerr << "Failed to open " << argv[i] << "\n";
+            return 1;
+        }
+        std::cout << "Loaded " << n << " points from " << argv[i] << "\n";
+    }
+    if (points.empty()) {
+        std::cerr << "No points loaded\n";
+        return 1;
+    }
+    std::cout << "Total " << points.size() << " points\n";
 
     double minE = points[0].e, maxE = points[0].e;
     double minN = points[0].n, maxN = points[0].n;
