@@ -4,6 +4,8 @@ import java.util.List;
 
 /**
  * Surface elevation from a Delaunay triangulation of the survey points.
+ * When an ElevationGrid is loaded, queries prefer it and fall back to the
+ * live TIN only when the sample is outside the grid.
  * Queries use barycentric interpolation inside the triangle that contains
  * the sample; outside the convex hull the nearest-point elevation is used
  * via the point spatial index.
@@ -11,10 +13,29 @@ import java.util.List;
 public final class TinSurface {
     private static List<SurveyPoint> cachedPoints = List.of();
     private static Delaunay cached = null;
+    private static ElevationGrid grid = null;
+    /** "grid" or "tin" for the most recent elevationAt call. */
+    private static String lastSource = "tin";
 
     private TinSurface() {}
 
+    public static void setGrid(ElevationGrid g) {
+        grid = g;
+    }
+
+    public static ElevationGrid grid() { return grid; }
+
+    public static String lastSource() { return lastSource; }
+
     public static double elevationAt(List<SurveyPoint> points, double easting, double northing) {
+        if (grid != null) {
+            double g = grid.elevationAt(easting, northing);
+            if (!Double.isNaN(g)) {
+                lastSource = "grid";
+                return g;
+            }
+        }
+        lastSource = "tin";
         if (points == null || points.isEmpty()) return Double.NaN;
         if (points.size() == 1) return points.get(0).elevation();
 

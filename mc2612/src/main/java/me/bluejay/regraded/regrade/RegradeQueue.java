@@ -174,7 +174,8 @@ public final class RegradeQueue {
         if (QUEUE.isEmpty() && reporter != null) {
             String range = Regrade.elevationRange();
             String fail = Regrade.failure();
-            String msg = "Regrade complete (" + written + " bits)" + range
+            String src = TinSurface.lastSource();
+            String msg = "Regrade complete (" + written + " bits) [" + src + "]" + range
                     + (fail.isEmpty() ? "" : " [" + fail + "]") + ".";
             reporter.sendSystemMessage(Component.literal(msg));
             written = 0;

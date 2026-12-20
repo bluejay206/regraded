@@ -1,16 +1,21 @@
 package me.bluejay.regraded;
 
+import me.bluejay.regraded.core.ElevationGrid;
 import me.bluejay.regraded.core.Points;
+import me.bluejay.regraded.core.TinSurface;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
  * Point list persistence, one folder per world, matching LevelHeaded.
  * Files live under <gameDir>/regraded/worlds/<worldId>/points.csv.
+ * The first .elev.bin found under <gameDir>/regraded/ is loaded as the
+ * optional ElevationGrid.
  */
 public final class JobStore {
     private static String worldId = "none";
@@ -25,11 +30,13 @@ public final class JobStore {
         worldId = sanitize(id);
         Points.clear();
         load();
+        loadGrid();
     }
 
     public static void leave() {
         save();
         Points.clear();
+        TinSurface.setGrid(null);
         worldId = "none";
     }
 
@@ -51,6 +58,10 @@ public final class JobStore {
         return dir().resolve("points.csv");
     }
 
+    private static Path regradedRoot() {
+        return FabricLoader.getInstance().getGameDir().resolve("regraded");
+    }
+
     public static void load() {
         if ("none".equals(worldId)) return;
         try {
@@ -61,6 +72,35 @@ public final class JobStore {
         } catch (IOException ignored) {
             // start empty
         }
+    }
+
+    /** Load the first .elev.bin under <gameDir>/regraded/ (any depth). */
+    private static void loadGrid() {
+        TinSurface.setGrid(null);
+        Path root = regradedRoot();
+        if (!Files.isDirectory(root)) return;
+        try {
+            Path found = findElev(root);
+            if (found != null) {
+                TinSurface.setGrid(ElevationGrid.load(found));
+            }
+        } catch (IOException ignored) {
+            // no grid
+        }
+    }
+
+    private static Path findElev(Path dir) throws IOException {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path p : stream) {
+                if (Files.isDirectory(p)) {
+                    Path nested = findElev(p);
+                    if (nested != null) return nested;
+                } else if (p.getFileName().toString().endsWith(".elev.bin")) {
+                    return p;
+                }
+            }
+        }
+        return null;
     }
 
     public static void save() {
