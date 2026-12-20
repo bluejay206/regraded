@@ -13,28 +13,35 @@ import java.util.Set;
  *
  * After construction a grid spatial index is built over triangle AABBs so
  * point-in-triangle queries test only the candidates that can cover the
- * sample. Long edges that span far beyond a chunk stay correct.
+ * sample. Triangles whose AABB covers more than 4x4 cells are kept in a
+ * separate large-triangle list so the grid does not explode on long edges.
  */
 public final class Delaunay {
     public record Triangle(int a, int b, int c) {}
 
     private static final double CELL = 16.0;
+    private static final int MAX_CELL_SPAN = 4;
 
     private final List<SurveyPoint> points;
     private final List<Triangle> triangles;
     private final Map<Long, List<Integer>> grid;
+    private final List<Integer> large;
+    private List<int[]> cachedEdges;
 
     private Delaunay(List<SurveyPoint> points, List<Triangle> triangles) {
         this.points = points;
         this.triangles = triangles;
-        this.grid = buildGrid(points, triangles);
+        this.grid = new HashMap<>();
+        this.large = new ArrayList<>();
+        buildIndex();
     }
 
     public List<SurveyPoint> points() { return points; }
     public List<Triangle> triangles() { return triangles; }
 
-    /** Unique edges as [i, j] index pairs. */
+    /** Unique edges as [i, j] index pairs. Cached after the first call. */
     public List<int[]> edges() {
+        if (cachedEdges != null) return cachedEdges;
         Set<Long> seen = new HashSet<>();
         List<int[]> out = new ArrayList<>();
         for (Triangle t : triangles) {
@@ -42,6 +49,7 @@ public final class Delaunay {
             addEdge(seen, out, t.b, t.c);
             addEdge(seen, out, t.c, t.a);
         }
+        cachedEdges = out;
         return out;
     }
 
@@ -67,19 +75,25 @@ public final class Delaunay {
     public Triangle triangleAt(double easting, double northing) {
         if (points.size() < 3) return null;
         List<Integer> candidates = candidates(easting, northing);
-        if (candidates == null) return null;
-        for (int idx : candidates) {
+        if (candidates != null) {
+            for (int idx : candidates) {
+                Triangle t = triangles.get(idx);
+                if (inside(t, easting, northing)) return t;
+            }
+        }
+        for (int idx : large) {
             Triangle t = triangles.get(idx);
-            SurveyPoint pa = points.get(t.a());
-            SurveyPoint pb = points.get(t.b());
-            SurveyPoint pc = points.get(t.c());
-            if (barycentric(easting, northing, pa, pb, pc) != null) return t;
+            if (inside(t, easting, northing)) return t;
         }
         return null;
     }
 
     /** True if (easting, northing) is inside the triangle. */
     public boolean contains(Triangle t, double easting, double northing) {
+        return inside(t, easting, northing);
+    }
+
+    private boolean inside(Triangle t, double easting, double northing) {
         if (t == null || points.size() < 3) return false;
         SurveyPoint pa = points.get(t.a());
         SurveyPoint pb = points.get(t.b());
@@ -154,10 +168,9 @@ public final class Delaunay {
         return new Delaunay(copy, result);
     }
 
-    /** Grid of triangle indices by AABB. Cell size is 16 world units. */
-    private static Map<Long, List<Integer>> buildGrid(List<SurveyPoint> points, List<Triangle> triangles) {
-        Map<Long, List<Integer>> grid = new HashMap<>();
-        if (points.size() < 3 || triangles.isEmpty()) return grid;
+    /** Grid of triangle indices by AABB. Triangles spanning more than 4x4 cells go to large. */
+    private void buildIndex() {
+        if (points.size() < 3 || triangles.isEmpty()) return;
         for (int i = 0; i < triangles.size(); i++) {
             Triangle t = triangles.get(i);
             SurveyPoint pa = points.get(t.a());
@@ -169,6 +182,12 @@ public final class Delaunay {
             double maxZ = Math.max(pa.northing(), Math.max(pb.northing(), pc.northing()));
             int x0 = cell(minX), x1 = cell(maxX);
             int z0 = cell(minZ), z1 = cell(maxZ);
+            int spanX = x1 - x0 + 1;
+            int spanZ = z1 - z0 + 1;
+            if (spanX > MAX_CELL_SPAN || spanZ > MAX_CELL_SPAN) {
+                large.add(i);
+                continue;
+            }
             for (int cx = x0; cx <= x1; cx++) {
                 for (int cz = z0; cz <= z1; cz++) {
                     long key = cellKey(cx, cz);
@@ -176,7 +195,6 @@ public final class Delaunay {
                 }
             }
         }
-        return grid;
     }
 
     /** Candidate triangle indices for a query point (the cell that contains it). */
