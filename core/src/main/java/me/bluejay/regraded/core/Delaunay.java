@@ -15,6 +15,8 @@ import java.util.Set;
  * point-in-triangle queries test only the candidates that can cover the
  * sample. Triangles whose AABB covers more than 4x4 cells are kept in a
  * separate large-triangle list so the grid does not explode on long edges.
+ * A second grid indexes the survey points themselves for fast nearest-point
+ * queries outside the convex hull.
  */
 public final class Delaunay {
     public record Triangle(int a, int b, int c) {}
@@ -26,6 +28,7 @@ public final class Delaunay {
     private final List<Triangle> triangles;
     private final Map<Long, List<Integer>> grid;
     private final List<Integer> large;
+    private final Map<Long, List<Integer>> pointGrid;
     private List<int[]> cachedEdges;
 
     private Delaunay(List<SurveyPoint> points, List<Triangle> triangles) {
@@ -33,7 +36,9 @@ public final class Delaunay {
         this.triangles = triangles;
         this.grid = new HashMap<>();
         this.large = new ArrayList<>();
+        this.pointGrid = new HashMap<>();
         buildIndex();
+        buildPointIndex();
     }
 
     public List<SurveyPoint> points() { return points; }
@@ -69,6 +74,48 @@ public final class Delaunay {
         double[] bary = barycentric(easting, northing, pa, pb, pc);
         if (bary == null) return Double.NaN;
         return bary[0] * pa.elevation() + bary[1] * pb.elevation() + bary[2] * pc.elevation();
+    }
+
+    /** Elevation of the nearest survey point to (easting, northing). */
+    public double nearestElevation(double easting, double northing) {
+        if (points.isEmpty()) return Double.NaN;
+        if (points.size() == 1) return points.get(0).elevation();
+        int cx = cell(easting);
+        int cz = cell(northing);
+        SurveyPoint best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int r = 0; r <= 4; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.abs(dx) != r && Math.abs(dz) != r) continue;
+                    List<Integer> bucket = pointGrid.get(cellKey(cx + dx, cz + dz));
+                    if (bucket == null) continue;
+                    for (int idx : bucket) {
+                        SurveyPoint p = points.get(idx);
+                        double ddx = p.easting() - easting;
+                        double ddz = p.northing() - northing;
+                        double dist = ddx * ddx + ddz * ddz;
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            best = p;
+                        }
+                    }
+                }
+            }
+            if (best != null && r > 0) break;
+        }
+        if (best == null) {
+            for (SurveyPoint p : points) {
+                double ddx = p.easting() - easting;
+                double ddz = p.northing() - northing;
+                double dist = ddx * ddx + ddz * ddz;
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = p;
+                }
+            }
+        }
+        return best == null ? Double.NaN : best.elevation();
     }
 
     /** Triangle containing (easting, northing), or null if outside the convex hull. */
@@ -194,6 +241,15 @@ public final class Delaunay {
                     grid.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
                 }
             }
+        }
+    }
+
+    /** Grid of point indices for nearest-point queries. */
+    private void buildPointIndex() {
+        for (int i = 0; i < points.size(); i++) {
+            SurveyPoint p = points.get(i);
+            long key = cellKey(cell(p.easting()), cell(p.northing()));
+            pointGrid.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
         }
     }
 

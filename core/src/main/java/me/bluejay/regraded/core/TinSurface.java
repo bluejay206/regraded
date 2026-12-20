@@ -5,7 +5,8 @@ import java.util.List;
 /**
  * Surface elevation from a Delaunay triangulation of the survey points.
  * Queries use barycentric interpolation inside the triangle that contains
- * the sample; outside the convex hull the nearest-point elevation is used.
+ * the sample; outside the convex hull the nearest-point elevation is used
+ * via the point spatial index.
  */
 public final class TinSurface {
     private static List<SurveyPoint> cachedPoints = List.of();
@@ -20,19 +21,7 @@ public final class TinSurface {
         Delaunay d = triangulation(points);
         double e = d.elevationAt(easting, northing);
         if (!Double.isNaN(e)) return e;
-
-        SurveyPoint nearest = null;
-        double best = Double.MAX_VALUE;
-        for (SurveyPoint p : points) {
-            double dx = p.easting() - easting;
-            double dz = p.northing() - northing;
-            double dist = dx * dx + dz * dz;
-            if (dist < best) {
-                best = dist;
-                nearest = p;
-            }
-        }
-        return nearest == null ? Double.NaN : nearest.elevation();
+        return d.nearestElevation(easting, northing);
     }
 
     /** Triangle containing (easting, northing), or null if outside the convex hull. */

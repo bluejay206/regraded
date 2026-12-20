@@ -39,6 +39,9 @@ import java.util.Set;
  * When a Clip is supplied, bits outside the clip are cleared to air so no
  * partial-block artifacts remain past the TIN edge.
  *
+ * Bit elevations are obtained by sampling the four corners of the block and
+ * bilinearly interpolating, reducing elevation queries from 256 to 4 per column.
+ *
  * Mojang mappings / 26.1.2.
  *
  * Coordinate convention matches LevelHeaded and the white markers:
@@ -99,19 +102,26 @@ public final class Regrade {
         boolean needsAbove = false;
         boolean needsBelow = false;
 
+        double e00 = TinSurface.elevationAt(pts, x, -z);
+        double e10 = TinSurface.elevationAt(pts, x + 1, -z);
+        double e01 = TinSurface.elevationAt(pts, x, -(z + 1));
+        double e11 = TinSurface.elevationAt(pts, x + 1, -(z + 1));
+
         int[][] localYMap = new int[BITS][BITS];
         int[][] localBitMap = new int[BITS][BITS];
         boolean[][] valid = new boolean[BITS][BITS];
         boolean[][] outside = new boolean[BITS][BITS];
         for (int bx = 0; bx < BITS; bx++) {
             for (int bz = 0; bz < BITS; bz++) {
-                double easting = x + (bx + 0.5) / BITS;
-                double northing = -(z + (bz + 0.5) / BITS);
+                double fx = (bx + 0.5) / BITS;
+                double fz = (bz + 0.5) / BITS;
+                double easting = x + fx;
+                double northing = -(z + fz);
                 if (clip != null && !clip.contains(easting, northing)) {
                     outside[bx][bz] = true;
                     continue;
                 }
-                double localElev = TinSurface.elevationAt(pts, easting, northing);
+                double localElev = bilinear(e00, e10, e01, e11, fx, fz);
                 if (Double.isNaN(localElev)) continue;
                 int localY = (int) Math.floor(localElev);
                 int localBit = (int) Math.floor((localElev - localY) * BITS);
@@ -174,6 +184,13 @@ public final class Regrade {
         }
 
         return written;
+    }
+
+    private static double bilinear(double e00, double e10, double e01, double e11, double fx, double fz) {
+        if (Double.isNaN(e00) || Double.isNaN(e10) || Double.isNaN(e01) || Double.isNaN(e11)) return Double.NaN;
+        double e0 = e00 * (1 - fx) + e10 * fx;
+        double e1 = e01 * (1 - fx) + e11 * fx;
+        return e0 * (1 - fz) + e1 * fz;
     }
 
     /**
