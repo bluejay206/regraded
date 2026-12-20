@@ -1,0 +1,285 @@
+// Offline elevation grid baker for ReGraded.
+// Reads a PNEZD CSV, builds a spatial point index, and writes an ElevationGrid
+// binary (magic RGRD) that the mod can load.
+//
+// Build with CUDA if available; otherwise the same source compiles as C++
+// and uses the CPU path.
+
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <algorithm>
+
+struct Point {
+    double e, n, z;
+};
+
+struct GridHeader {
+    int32_t magic = 0x52475244; // "RGRD"
+    int32_t version = 1;
+    double originE;
+    double originN;
+    double cellSize;
+    int32_t width;
+    int32_t height;
+};
+
+static int cellOf(double v, double cell) {
+    return (int)std::floor(v / cell);
+}
+
+static uint64_t cellKey(int cx, int cz) {
+    return ((uint64_t)(uint32_t)cx << 32) | (uint32_t)cz;
+}
+
+#ifdef USE_CUDA
+#include <cuda_runtime.h>
+
+__device__ float nearestElev(double e, double n,
+                             const Point *points, int nPoints,
+                             const int *buckets, const int *offsets,
+                             int gridW, int gridH, int originCx, int originCz,
+                             double cell) {
+    int cx = (int)floor(e / cell);
+    int cz = (int)floor(n / cell);
+    float bestZ = 0;
+    float bestD = 1e30f;
+    bool found = false;
+    for (int r = 0; r <= 3; r++) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (abs(dx) != r && abs(dz) != r && r > 0) continue;
+                int gx = cx - originCx + dx;
+                int gz = cz - originCz + dz;
+                if (gx < 0 || gz < 0 || gx >= gridW || gz >= gridH) continue;
+                int bucket = gz * gridW + gx;
+                int start = offsets[bucket];
+                int end = offsets[bucket + 1];
+                for (int i = start; i < end; i++) {
+                    const Point &p = points[buckets[i]];
+                    float de = (float)(p.e - e);
+                    float dn = (float)(p.n - n);
+                    float d = de * de + dn * dn;
+                    if (d < bestD) {
+                        bestD = d;
+                        bestZ = (float)p.z;
+                        found = true;
+                    }
+                }
+            }
+        }
+        if (found && r > 0) break;
+    }
+    return found ? bestZ : 0.0f;
+}
+
+__global__ void bakeKernel(float *out, int w, int h,
+                           double originE, double originN, double cell,
+                           const Point *points, int nPoints,
+                           const int *buckets, const int *offsets,
+                           int gridW, int gridH, int originCx, int originCz) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int z = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x >= w || z >= h) return;
+    double e = originE + (x + 0.5) * cell;
+    double n = originN + (z + 0.5) * cell;
+    out[z * w + x] = nearestElev(e, n, points, nPoints,
+                                 buckets, offsets, gridW, gridH,
+                                 originCx, originCz, cell);
+}
+#endif
+
+static bool loadCsv(const std::string &path, std::vector<Point> &points) {
+    std::ifstream in(path);
+    if (!in) return false;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == 'P' || line[0] == 'p') continue;
+        std::stringstream ss(line);
+        std::string id, n, e, z, desc;
+        if (!std::getline(ss, id, ',')) continue;
+        if (!std::getline(ss, n, ',')) continue;
+        if (!std::getline(ss, e, ',')) continue;
+        if (!std::getline(ss, z, ',')) continue;
+        try {
+            Point p;
+            p.n = std::stod(n);
+            p.e = std::stod(e);
+            p.z = std::stod(z);
+            points.push_back(p);
+        } catch (...) {}
+    }
+    return !points.empty();
+}
+
+static void writeGrid(const std::string &path, const GridHeader &h, const std::vector<float> &data) {
+    std::ofstream out(path, std::ios::binary);
+    auto writeI = [&](int32_t v) {
+        uint32_t u = (uint32_t)v;
+        char b[4] = {(char)(u & 0xff), (char)((u >> 8) & 0xff),
+                     (char)((u >> 16) & 0xff), (char)((u >> 24) & 0xff)};
+        out.write(b, 4);
+    };
+    auto writeD = [&](double v) {
+        uint64_t u;
+        std::memcpy(&u, &v, 8);
+        char b[8];
+        for (int i = 0; i < 8; i++) b[i] = (char)((u >> (i * 8)) & 0xff);
+        out.write(b, 8);
+    };
+    auto writeF = [&](float v) {
+        uint32_t u;
+        std::memcpy(&u, &v, 4);
+        char b[4] = {(char)(u & 0xff), (char)((u >> 8) & 0xff),
+                     (char)((u >> 16) & 0xff), (char)((u >> 24) & 0xff)};
+        out.write(b, 4);
+    };
+    writeI(h.magic);
+    writeI(h.version);
+    writeD(h.originE);
+    writeD(h.originN);
+    writeD(h.cellSize);
+    writeI(h.width);
+    writeI(h.height);
+    for (float v : data) writeF(v);
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        std::cerr << "Usage: regraded-bake <points.csv> <out.elev.bin> [cellSize]\n";
+        return 1;
+    }
+    std::string csvPath = argv[1];
+    std::string outPath = argv[2];
+    double cell = argc > 3 ? std::stod(argv[3]) : 1.0;
+
+    std::vector<Point> points;
+    if (!loadCsv(csvPath, points)) {
+        std::cerr << "Failed to load points from " << csvPath << "\n";
+        return 1;
+    }
+    std::cout << "Loaded " << points.size() << " points\n";
+
+    double minE = points[0].e, maxE = points[0].e;
+    double minN = points[0].n, maxN = points[0].n;
+    for (const auto &p : points) {
+        minE = std::min(minE, p.e); maxE = std::max(maxE, p.e);
+        minN = std::min(minN, p.n); maxN = std::max(maxN, p.n);
+    }
+    // Pad by one cell
+    minE -= cell; maxE += cell;
+    minN -= cell; maxN += cell;
+
+    int width = (int)std::ceil((maxE - minE) / cell);
+    int height = (int)std::ceil((maxN - minN) / cell);
+    if (width < 2) width = 2;
+    if (height < 2) height = 2;
+    std::cout << "Grid " << width << " x " << height << " @ " << cell << "\n";
+
+    // Build point index
+    int originCx = cellOf(minE, cell);
+    int originCz = cellOf(minN, cell);
+    int gridW = cellOf(maxE, cell) - originCx + 1;
+    int gridH = cellOf(maxN, cell) - originCz + 1;
+    std::unordered_map<uint64_t, std::vector<int>> buckets;
+    for (int i = 0; i < (int)points.size(); i++) {
+        int cx = cellOf(points[i].e, cell);
+        int cz = cellOf(points[i].n, cell);
+        buckets[cellKey(cx, cz)].push_back(i);
+    }
+
+    std::vector<int> offsets(gridW * gridH + 1, 0);
+    std::vector<int> flat;
+    for (int gz = 0; gz < gridH; gz++) {
+        for (int gx = 0; gx < gridW; gx++) {
+            int idx = gz * gridW + gx;
+            offsets[idx] = (int)flat.size();
+            auto it = buckets.find(cellKey(originCx + gx, originCz + gz));
+            if (it != buckets.end()) {
+                flat.insert(flat.end(), it->second.begin(), it->second.end());
+            }
+        }
+    }
+    offsets[gridW * gridH] = (int)flat.size();
+
+    std::vector<float> data(width * height);
+
+#ifdef USE_CUDA
+    Point *dPoints;
+    int *dBuckets, *dOffsets;
+    float *dOut;
+    cudaMalloc(&dPoints, points.size() * sizeof(Point));
+    cudaMalloc(&dBuckets, flat.size() * sizeof(int));
+    cudaMalloc(&dOffsets, offsets.size() * sizeof(int));
+    cudaMalloc(&dOut, data.size() * sizeof(float));
+    cudaMemcpy(dPoints, points.data(), points.size() * sizeof(Point), cudaMemcpyHostToDevice);
+    cudaMemcpy(dBuckets, flat.data(), flat.size() * sizeof(int), cudaMemcpyHostToDevice);
+    cudaMemcpy(dOffsets, offsets.data(), offsets.size() * sizeof(int), cudaMemcpyHostToDevice);
+
+    dim3 block(16, 16);
+    dim3 grid((width + 15) / 16, (height + 15) / 16);
+    bakeKernel<<<grid, block>>>(dOut, width, height, minE, minN, cell,
+                                dPoints, (int)points.size(),
+                                dBuckets, dOffsets,
+                                gridW, gridH, originCx, originCz);
+    cudaDeviceSynchronize();
+    cudaMemcpy(data.data(), dOut, data.size() * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaFree(dPoints); cudaFree(dBuckets); cudaFree(dOffsets); cudaFree(dOut);
+    std::cout << "Baked on GPU\n";
+#else
+    // CPU path
+    for (int z = 0; z < height; z++) {
+        for (int x = 0; x < width; x++) {
+            double e = minE + (x + 0.5) * cell;
+            double n = minN + (z + 0.5) * cell;
+            int cx = cellOf(e, cell);
+            int cz = cellOf(n, cell);
+            float bestZ = 0;
+            float bestD = 1e30f;
+            bool found = false;
+            for (int r = 0; r <= 3; r++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (std::abs(dx) != r && std::abs(dz) != r && r > 0) continue;
+                        int gx = cx - originCx + dx;
+                        int gz = cz - originCz + dz;
+                        if (gx < 0 || gz < 0 || gx >= gridW || gz >= gridH) continue;
+                        int bucket = gz * gridW + gx;
+                        int start = offsets[bucket];
+                        int end = offsets[bucket + 1];
+                        for (int i = start; i < end; i++) {
+                            const Point &p = points[flat[i]];
+                            float de = (float)(p.e - e);
+                            float dn = (float)(p.n - n);
+                            float d = de * de + dn * dn;
+                            if (d < bestD) {
+                                bestD = d;
+                                bestZ = (float)p.z;
+                                found = true;
+                            }
+                        }
+                    }
+                }
+                if (found && r > 0) break;
+            }
+            data[z * width + x] = found ? bestZ : 0.0f;
+        }
+    }
+    std::cout << "Baked on CPU\n";
+#endif
+
+    GridHeader h;
+    h.originE = minE;
+    h.originN = minN;
+    h.cellSize = cell;
+    h.width = width;
+    h.height = height;
+    writeGrid(outPath, h, data);
+    std::cout << "Wrote " << outPath << "\n";
+    return 0;
+}
