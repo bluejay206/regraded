@@ -18,6 +18,7 @@ import java.util.TreeSet;
  * Shift extends a range, Ctrl toggles, Ctrl+A selects all.
  * Mouse wheel scrolls the view and does not move the selection.
  * Arrow keys, Home/End, Page Up/Down navigate. Delete removes the selection.
+ * Teleport moves the player to the first selected point.
  */
 public final class PointsScreen extends Screen {
 
@@ -51,11 +52,14 @@ public final class PointsScreen extends Screen {
     protected void init() {
         int x = this.width / 2 - 140;
         int y = this.height - 28;
-        this.addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteSelected())
+        this.addRenderableWidget(Button.builder(Component.literal("Teleport"), b -> teleportSelected())
                 .bounds(x, y, 70, 20)
                 .build());
-        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
+        this.addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteSelected())
                 .bounds(x + 76, y, 70, 20)
+                .build());
+        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
+                .bounds(x + 152, y, 70, 20)
                 .build());
     }
 
@@ -142,6 +146,26 @@ public final class PointsScreen extends Screen {
 
     private boolean isSelected(int index) {
         return multi.contains(index);
+    }
+
+    /** First selected index, or the current highlight if the multi-set is empty. */
+    private int firstSelected() {
+        if (!multi.isEmpty()) return multi.first();
+        return selected;
+    }
+
+    private void teleportSelected() {
+        List<SurveyPoint> list = visible();
+        if (list.isEmpty() || minecraft.player == null) return;
+        int idx = firstSelected();
+        if (idx < 0 || idx >= list.size()) return;
+        SurveyPoint p = list.get(idx);
+        double x = p.easting();
+        double y = p.elevation();
+        double z = -p.northing();
+        minecraft.player.connection.sendCommand(
+                String.format("tp @s %.4f %.4f %.4f", x, y, z));
+        minecraft.setScreen(null);
     }
 
     private void deleteSelected() {
