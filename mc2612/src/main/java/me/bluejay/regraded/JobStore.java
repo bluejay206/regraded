@@ -7,15 +7,14 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
  * Point list persistence, one folder per world, matching LevelHeaded.
  * Files live under <gameDir>/regraded/worlds/<worldId>/points.csv.
- * The first .elev.bin found under <gameDir>/regraded/ is loaded as the
- * optional ElevationGrid.
+ * The elevation grid is the sibling .elev.bin of the CSV that was imported,
+ * recorded in grid.txt so the same grid is used on rejoin.
  */
 public final class JobStore {
     private static String worldId = "none";
@@ -58,8 +57,8 @@ public final class JobStore {
         return dir().resolve("points.csv");
     }
 
-    private static Path regradedRoot() {
-        return FabricLoader.getInstance().getGameDir().resolve("regraded");
+    private static Path gridRecord() {
+        return dir().resolve("grid.txt");
     }
 
     public static void load() {
@@ -74,33 +73,46 @@ public final class JobStore {
         }
     }
 
-    /** Load the first .elev.bin under <gameDir>/regraded/ (any depth). */
+    /**
+     * Called after a CSV import. Looks for a sibling .elev.bin with the
+     * same base name and records it for this world.
+     */
+    public static void useGridFor(Path csv) {
+        if (csv == null || "none".equals(worldId)) return;
+        String name = csv.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        Path bin = csv.resolveSibling(base + ".elev.bin");
+        try {
+            Files.createDirectories(dir());
+            if (Files.isRegularFile(bin)) {
+                Files.writeString(gridRecord(), bin.toAbsolutePath().toString(), StandardCharsets.UTF_8);
+                TinSurface.setGrid(ElevationGrid.load(bin));
+            } else {
+                Files.deleteIfExists(gridRecord());
+                TinSurface.setGrid(null);
+            }
+        } catch (IOException ignored) {
+            TinSurface.setGrid(null);
+        }
+    }
+
+    /** Load the grid recorded for this world, if any. */
     private static void loadGrid() {
         TinSurface.setGrid(null);
-        Path root = regradedRoot();
-        if (!Files.isDirectory(root)) return;
+        if ("none".equals(worldId)) return;
+        Path record = gridRecord();
+        if (!Files.isRegularFile(record)) return;
         try {
-            Path found = findElev(root);
-            if (found != null) {
-                TinSurface.setGrid(ElevationGrid.load(found));
+            String text = Files.readString(record, StandardCharsets.UTF_8).trim();
+            if (text.isEmpty()) return;
+            Path bin = Path.of(text);
+            if (Files.isRegularFile(bin)) {
+                TinSurface.setGrid(ElevationGrid.load(bin));
             }
         } catch (IOException ignored) {
             // no grid
         }
-    }
-
-    private static Path findElev(Path dir) throws IOException {
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
-            for (Path p : stream) {
-                if (Files.isDirectory(p)) {
-                    Path nested = findElev(p);
-                    if (nested != null) return nested;
-                } else if (p.getFileName().toString().endsWith(".elev.bin")) {
-                    return p;
-                }
-            }
-        }
-        return null;
     }
 
     public static void save() {

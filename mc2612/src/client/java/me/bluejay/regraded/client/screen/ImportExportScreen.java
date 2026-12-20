@@ -3,6 +3,7 @@ package me.bluejay.regraded.client.screen;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
+import me.bluejay.regraded.core.TinSurface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,6 +20,7 @@ import java.util.function.Consumer;
  * Import and export the ReGraded point list as PNEZD CSV.
  * Path entry is in-game, confined to the regraded/ folder under the game dir.
  * Also copies points from LevelHeaded's PointLists.STORE when that mod is present.
+ * On import, a sibling <name>.elev.bin is loaded as the elevation grid.
  */
 public final class ImportExportScreen extends Screen {
 
@@ -94,7 +96,9 @@ public final class ImportExportScreen extends Screen {
             String csv = Files.readString(safe, StandardCharsets.UTF_8);
             int n = Points.list().importCsv(csv);
             JobStore.save();
-            status = "Imported " + n + " points (total " + Points.size() + ")";
+            JobStore.useGridFor(safe);
+            String grid = TinSurface.grid() != null ? " + grid" : "";
+            status = "Imported " + n + " points (total " + Points.size() + ")" + grid;
         } catch (Exception e) {
             status = "Import failed: " + e.getMessage();
         }
