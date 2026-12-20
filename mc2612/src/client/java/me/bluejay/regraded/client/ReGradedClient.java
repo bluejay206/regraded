@@ -116,7 +116,7 @@ public class ReGradedClient implements ClientModInitializer {
             mc.player.sendSystemMessage(Component.literal("No marker under crosshair."));
             return InteractionResult.SUCCESS;
         }
-        Points.list().remove(idx);
+        Points.list().removeAt(idx);
         JobStore.save();
         mc.player.sendSystemMessage(Component.literal("Removed marker."));
         return InteractionResult.SUCCESS;
