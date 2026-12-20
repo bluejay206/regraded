@@ -23,7 +23,6 @@ import org.slf4j.LoggerFactory;
 public class ReGradedClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("regraded");
     private static final double RAY_RANGE = 100.0;
-    private static final double NODE_PICK_RANGE = 1.0;
 
     @Override
     public void onInitializeClient() {
@@ -66,7 +65,7 @@ public class ReGradedClient implements ClientModInitializer {
         });
     }
 
-    /** While the delete tool is held, highlight the nearest node within 1 block of the crosshair. */
+    /** While the delete tool is held, highlight the marker stake under the crosshair. */
     private static void updateDeleteHighlight(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
             PointMarkers.setHighlight(-1);
@@ -77,15 +76,9 @@ public class ReGradedClient implements ClientModInitializer {
             PointMarkers.setHighlight(-1);
             return;
         }
-        HitResult hit = mc.player.pick(RAY_RANGE, 1.0f, false);
-        if (hit.getType() != HitResult.Type.BLOCK) {
-            PointMarkers.setHighlight(-1);
-            return;
-        }
-        Vec3 loc = ((BlockHitResult) hit).getLocation();
-        double easting = loc.x;
-        double northing = -loc.z;
-        int idx = Points.list().nearestIndex(easting, northing, NODE_PICK_RANGE);
+        Vec3 origin = mc.player.getEyePosition(1.0f);
+        Vec3 direction = mc.player.getLookAngle();
+        int idx = PointMarkers.raycast(origin, direction, RAY_RANGE);
         PointMarkers.setHighlight(idx);
     }
 
@@ -116,21 +109,16 @@ public class ReGradedClient implements ClientModInitializer {
 
     private static InteractionResult deleteNode(Minecraft mc) {
         if (mc.player == null || mc.level == null) return InteractionResult.PASS;
-        HitResult hit = mc.player.pick(RAY_RANGE, 1.0f, false);
-        if (hit.getType() != HitResult.Type.BLOCK) {
-            mc.player.sendSystemMessage(Component.literal("No block in look direction."));
+        Vec3 origin = mc.player.getEyePosition(1.0f);
+        Vec3 direction = mc.player.getLookAngle();
+        int idx = PointMarkers.raycast(origin, direction, RAY_RANGE);
+        if (idx < 0) {
+            mc.player.sendSystemMessage(Component.literal("No marker under crosshair."));
             return InteractionResult.SUCCESS;
         }
-        Vec3 loc = ((BlockHitResult) hit).getLocation();
-        double easting = loc.x;
-        double northing = -loc.z;
-        boolean removed = Points.list().removeNear(easting, northing, NODE_PICK_RANGE);
-        if (removed) {
-            JobStore.save();
-            mc.player.sendSystemMessage(Component.literal("Removed nearest node."));
-        } else {
-            mc.player.sendSystemMessage(Component.literal("No node within 1 block."));
-        }
+        Points.list().remove(idx);
+        JobStore.save();
+        mc.player.sendSystemMessage(Component.literal("Removed marker."));
         return InteractionResult.SUCCESS;
     }
 

@@ -58,6 +58,69 @@ public final class PointMarkers {
         LevelRenderEvents.BEFORE_GIZMOS.register(PointMarkers::render);
     }
 
+    /**
+     * Raycast against marker stakes. Returns the index of the nearest stake
+     * the ray intersects, or -1. The stake is the 0.1 x 0.5 box hanging down
+     * from the point.
+     */
+    public static int raycast(Vec3 origin, Vec3 direction, double maxRange) {
+        List<SurveyPoint> points = Points.list().points();
+        if (points.isEmpty()) return -1;
+        double bestT = maxRange;
+        int best = -1;
+        Vec3 dir = direction.normalize();
+        for (int i = 0; i < points.size(); i++) {
+            SurveyPoint p = points.get(i);
+            double x = p.easting();
+            double y = p.elevation();
+            double z = -p.northing();
+            double t = rayAabb(origin, dir,
+                    x - HALF, y - HEIGHT, z - HALF,
+                    x + HALF, y, z + HALF);
+            if (t >= 0 && t < bestT) {
+                bestT = t;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static double rayAabb(Vec3 origin, Vec3 dir,
+                                  double minX, double minY, double minZ,
+                                  double maxX, double maxY, double maxZ) {
+        double tmin = 0.0;
+        double tmax = Double.MAX_VALUE;
+        if (Math.abs(dir.x) < 1e-8) {
+            if (origin.x < minX || origin.x > maxX) return -1;
+        } else {
+            double inv = 1.0 / dir.x;
+            double t1 = (minX - origin.x) * inv;
+            double t2 = (maxX - origin.x) * inv;
+            tmin = Math.max(tmin, Math.min(t1, t2));
+            tmax = Math.min(tmax, Math.max(t1, t2));
+        }
+        if (Math.abs(dir.y) < 1e-8) {
+            if (origin.y < minY || origin.y > maxY) return -1;
+        } else {
+            double inv = 1.0 / dir.y;
+            double t1 = (minY - origin.y) * inv;
+            double t2 = (maxY - origin.y) * inv;
+            tmin = Math.max(tmin, Math.min(t1, t2));
+            tmax = Math.min(tmax, Math.max(t1, t2));
+        }
+        if (Math.abs(dir.z) < 1e-8) {
+            if (origin.z < minZ || origin.z > maxZ) return -1;
+        } else {
+            double inv = 1.0 / dir.z;
+            double t1 = (minZ - origin.z) * inv;
+            double t2 = (maxZ - origin.z) * inv;
+            tmin = Math.max(tmin, Math.min(t1, t2));
+            tmax = Math.min(tmax, Math.max(t1, t2));
+        }
+        if (tmax < tmin || tmax < 0) return -1;
+        return tmin >= 0 ? tmin : tmax;
+    }
+
     private static void render(LevelRenderContext context) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.gameRenderer == null) return;
