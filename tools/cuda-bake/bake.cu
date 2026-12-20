@@ -2,6 +2,9 @@
 // Reads one or more PNEZD CSVs, builds a spatial point index, and writes an
 // ElevationGrid binary (magic RGRD) that the mod can load.
 //
+// Empty cells (no survey point within the search radius) are written as NaN
+// so the mod falls back to the live TIN instead of treating them as Y=0.
+//
 // Build with CUDA if available; otherwise the same source compiles as C++
 // and uses the CPU path.
 
@@ -10,6 +13,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -31,6 +35,7 @@ struct GridHeader {
 };
 
 static const int MAX_SIDE = 8192;
+static const float EMPTY = std::numeric_limits<float>::quiet_NaN();
 
 static int cellOf(double v, double cell) {
     return (int)std::floor(v / cell);
@@ -78,7 +83,7 @@ __device__ float nearestElev(double e, double n,
         }
         if (found && r > 0) break;
     }
-    return found ? bestZ : 0.0f;
+    return found ? bestZ : nanf("");
 }
 
 __global__ void bakeKernel(float *out, int w, int h,
@@ -264,7 +269,7 @@ int main(int argc, char **argv) {
 
     std::vector<float> data;
     try {
-        data.resize((size_t)width * (size_t)height);
+        data.resize((size_t)width * (size_t)height, EMPTY);
     } catch (const std::bad_alloc &) {
         std::cerr << "Out of memory allocating grid\n";
         return 1;
@@ -328,7 +333,7 @@ int main(int argc, char **argv) {
                 }
                 if (found && r > 0) break;
             }
-            data[(size_t)z * width + x] = found ? bestZ : 0.0f;
+            data[(size_t)z * width + x] = found ? bestZ : EMPTY;
         }
     }
     std::cout << "Baked on CPU\n";

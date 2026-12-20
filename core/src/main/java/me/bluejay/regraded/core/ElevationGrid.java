@@ -18,6 +18,10 @@ import java.nio.file.Path;
  *   int32 width
  *   int32 height
  *   float32[width * height] elevations (row-major, easting fastest)
+ *
+ * Empty cells are NaN (new bakes) or 0.0 (older bakes). A sample whose
+ * corners are all NaN or all 0.0 is treated as no data so the caller can
+ * fall back to the live TIN.
  */
 public final class ElevationGrid {
     public static final int MAGIC = 0x52475244;
@@ -58,22 +62,27 @@ public final class ElevationGrid {
         }
     }
 
-    /** Bilinear sample. Returns NaN if outside the grid. */
+    /** Bilinear sample. Returns NaN if outside the grid or the cell is empty. */
     public double elevationAt(double easting, double northing) {
         double fx = (easting - originEasting) / cellSize;
         double fz = (northing - originNorthing) / cellSize;
         int x0 = (int) Math.floor(fx);
         int z0 = (int) Math.floor(fz);
         if (x0 < 0 || z0 < 0 || x0 >= width - 1 || z0 >= height - 1) return Double.NaN;
-        double tx = fx - x0;
-        double tz = fz - z0;
         float e00 = data[z0 * width + x0];
         float e10 = data[z0 * width + x0 + 1];
         float e01 = data[(z0 + 1) * width + x0];
         float e11 = data[(z0 + 1) * width + x0 + 1];
+        if (empty(e00) && empty(e10) && empty(e01) && empty(e11)) return Double.NaN;
+        double tx = fx - x0;
+        double tz = fz - z0;
         double e0 = e00 * (1 - tx) + e10 * tx;
         double e1 = e01 * (1 - tx) + e11 * tx;
         return e0 * (1 - tz) + e1 * tz;
+    }
+
+    private static boolean empty(float v) {
+        return Float.isNaN(v) || v == 0.0f;
     }
 
     public double originEasting() { return originEasting; }
