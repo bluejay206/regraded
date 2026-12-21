@@ -1,7 +1,8 @@
 package me.bluejay.regraded.bits;
 
-import me.bluejay.regraded.ReGradedMod;
 import net.minecraft.core.BlockPos;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -23,6 +24,7 @@ import java.util.function.Consumer;
  * Grid size 16 matches the bit resolution used by the regrade path.
  */
 public final class LittleTilesApplicator implements BitApplicator {
+    private static final Logger LOGGER = LoggerFactory.getLogger("regraded");
     private static final int GRID = 16;
     private static final int WHITE = 0xFFFFFFFF;
 
@@ -89,11 +91,11 @@ public final class LittleTilesApplicator implements BitApplicator {
             getStateByAttribute = blockTileClass.getMethod("getStateByAttribute", Level.class, BlockPos.class, int.class);
 
             available = true;
-            ReGradedMod.LOGGER.info("LittleTiles API resolved.");
+            LOGGER.info("LittleTiles API resolved.");
         } catch (Throwable t) {
             available = false;
             lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
-            ReGradedMod.LOGGER.warn("LittleTiles API not resolved: {}", lastFailure);
+            LOGGER.warn("LittleTiles API not resolved: {}", lastFailure);
         }
     }
 

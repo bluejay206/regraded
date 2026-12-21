@@ -1,15 +1,27 @@
 # ReGraded
 
-Independent Fabric mod for chunk-level terrain regrading from survey CSV.
+Independent Fabric & NeoForge mod for chunk-level terrain regrading from survey CSV.
 
-**Active target:** mc1211 (1.21.1, Yarn)
+**Active targets:**
+- Fabric: `mc1211` (1.21.1, Yarn), `mc2612` (26.1.2, Mojang)
+- NeoForge: `nf1211` (1.21.1, Mojang), `nf2612` (26.1.2, Mojang)
+
 **Paused:** mc262 / mc263 — waiting on Chisels & Bits for those versions
 
-## Chisels & Bits
-Soft dependency (`suggests: chiselsandbits`). Latest available for 1.21.1 is 21.1.40.
-At launch the mod checks `FabricLoader.isModLoaded("chiselsandbits")` and installs the applicator if present.
+## Bit applicators
+Soft dependency on either Chisels & Bits or LittleTiles (optional on NeoForge).
+At launch the mod prefers LittleTiles if present, otherwise Chisels & Bits, and installs the matching applicator. API resolution is lazy on first use.
 
 ## Build
 ```bat
 prepareBuild.bat -1211
+```
+
+Or build individual targets with Gradle (JDK 25, one target at a time):
+```bash
+./gradlew :core:build --no-parallel
+./gradlew :mc1211:build --no-parallel
+./gradlew :mc2612:build --no-parallel
+./gradlew :nf1211:build --no-parallel
+./gradlew :nf2612:build --no-parallel
 ```

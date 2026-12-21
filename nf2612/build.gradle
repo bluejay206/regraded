@@ -1,0 +1,87 @@
+plugins {
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+base {
+    archivesName = project.archives_base_name + '-26.1.2-neoforge'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(java_version as int)
+    }
+}
+
+sourceSets {
+    client {
+        java.srcDir 'src/client/java'
+        resources.srcDir 'src/client/resources'
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+dependencies {
+    implementation project(':core')
+}
+
+neoForge {
+    version = project.neoforge_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        regraded {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = java_version as int
+}
+
+jar {
+    from('LICENSE') {
+        rename { "${it}_${project.name}" }
+    }
+}
+
+// ---- Packaging fixes (from LevelHeaded NeoForge bones) ----
+// Compile the split 'client' source set during build and package its classes/resources into the mod jar.
+tasks.named('jar', Jar) {
+    dependsOn tasks.named('compileClientJava'), tasks.named('processClientResources')
+    from sourceSets.client.output
+}
+tasks.named('assemble') {
+    dependsOn tasks.named('compileClientJava')
+}
+tasks.named('check') {
+    dependsOn tasks.named('compileClientJava')
+}
+
+// Merge pure-Java core classes directly into the mod jar (matching mc1211/mc2612).
+// Avoids Jar-in-Jar identifier collision ("me.bluejay:core") when running alongside LevelHeaded.
+tasks.named('jar', Jar) {
+    dependsOn project(':core').tasks.named('classes')
+    from project(':core').sourceSets.main.output
+}

@@ -16,6 +16,8 @@ for %%a in (%*) do (
     if /i "%%a" == "-clear" set CLEAR=1
     if /i "%%a" == "-1211" set TARGET=mc1211
     if /i "%%a" == "-2612" set TARGET=mc2612
+    if /i "%%a" == "-nf1211" set TARGET=nf1211
+    if /i "%%a" == "-nf2612" set TARGET=nf2612
     if /i "%%a" == "-all" (
         set BUILD_ALL=1
         set NORUN=1
