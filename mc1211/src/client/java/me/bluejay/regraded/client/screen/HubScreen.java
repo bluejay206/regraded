@@ -23,13 +23,13 @@ public final class HubScreen extends Screen {
         int x = (this.width - BTN_W) / 2;
         int y = this.height / 2 - 60;
 
-        add(x, y, "Configuration", () -> this.minecraft.setScreen(new ConfigScreen(this)));
-        add(x, y + (BTN_H + GAP), "Point List", () -> this.minecraft.setScreen(new PointsScreen(this)));
-        add(x, y + 2 * (BTN_H + GAP), "Import / Export", () -> this.minecraft.setScreen(new ImportExportScreen(this)));
+        add(x, y, "Configuration", () -> this.client.setScreen(new ConfigScreen(this)));
+        add(x, y + (BTN_H + GAP), "Point List", () -> this.client.setScreen(new PointsScreen(this)));
+        add(x, y + 2 * (BTN_H + GAP), "Import / Export", () -> this.client.setScreen(new ImportExportScreen(this)));
         add(x, y + 3 * (BTN_H + GAP), "LevelHeaded Points", this::openLevelHeaded);
 
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Close"), b -> this.onClose())
-                .bounds(x, y + 4 * (BTN_H + GAP) + 8, BTN_W, BTN_H)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> this.close())
+                .dimensions(x, y + 4 * (BTN_H + GAP) + 8, BTN_W, BTN_H)
                 .build());
     }
 
@@ -40,18 +40,18 @@ public final class HubScreen extends Screen {
         try {
             Class<?> cls = Class.forName("me.bluejay.levelheaded.client.screen.DataCollectorScreen");
             Screen screen = (Screen) cls.getDeclaredConstructor().newInstance();
-            this.minecraft.setScreen(screen);
+            this.client.setScreen(screen);
         } catch (Throwable t) {
-            if (this.minecraft.player != null) {
-                this.minecraft.player.sendMessage(
+            if (this.client.player != null) {
+                this.client.player.sendMessage(
                         Text.literal("LevelHeaded is not loaded."), false);
             }
         }
     }
 
     private void add(int x, int y, String label, Runnable action) {
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal(label), b -> action.run())
-                .bounds(x, y, BTN_W, BTN_H)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
+                .dimensions(x, y, BTN_W, BTN_H)
                 .build());
     }
 

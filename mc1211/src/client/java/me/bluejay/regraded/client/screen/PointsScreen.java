@@ -3,11 +3,9 @@ package me.bluejay.regraded.client.screen;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
-import net.minecraft.client.gui.DrawContextExtractor;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.text.Text;
 
 import java.util.List;
@@ -52,14 +50,14 @@ public final class PointsScreen extends Screen {
     protected void init() {
         int x = this.width / 2 - 140;
         int y = this.height - 28;
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Teleport"), b -> teleportSelected())
-                .bounds(x, y, 70, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Teleport"), b -> teleportSelected())
+                .dimensions(x, y, 70, 20)
                 .build());
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Delete"), b -> deleteSelected())
-                .bounds(x + 76, y, 70, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Delete"), b -> deleteSelected())
+                .dimensions(x + 76, y, 70, 20)
                 .build());
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Back"), b -> this.minecraft.setScreen(parent))
-                .bounds(x + 152, y, 70, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> this.client.setScreen(parent))
+                .dimensions(x + 152, y, 70, 20)
                 .build());
     }
 
@@ -156,16 +154,16 @@ public final class PointsScreen extends Screen {
 
     private void teleportSelected() {
         List<SurveyPoint> list = visible();
-        if (list.isEmpty() || minecraft.player == null) return;
+        if (list.isEmpty() || client.player == null) return;
         int idx = firstSelected();
         if (idx < 0 || idx >= list.size()) return;
         SurveyPoint p = list.get(idx);
         double x = p.easting();
         double y = p.elevation();
         double z = -p.northing();
-        minecraft.player.connection.sendCommand(
+        client.player.connection.sendCommand(
                 String.format("tp @s %.4f %.4f %.4f", x, y, z));
-        minecraft.setScreen(null);
+        client.setScreen(null);
     }
 
     private void deleteSelected() {
@@ -201,13 +199,13 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) return true;
-        int mods = event.modifiers();
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        int mods = modifiers;
         boolean shift = (mods & 1) != 0;
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
-        double mouseX = event.x();
-        double mouseY = event.y();
+        double mouseX = mouseX;
+        double mouseY = mouseY;
         if (onScrollbar(mouseX, mouseY)) {
             dragging = true;
             scrollFromTrack(mouseY);
@@ -228,25 +226,25 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (dragging) {
-            scrollFromTrack(event.y());
+            scrollFromTrack(mouseY);
             return true;
         }
-        return super.mouseDragged(event, dx, dy);
+        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
-        boolean shift = (event.modifiers() & 1) != 0;
-        boolean ctrl = (event.modifiers() & 2) != 0;
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        int key = keyCode;
+        boolean shift = (modifiers & 1) != 0;
+        boolean ctrl = (modifiers & 2) != 0;
         if (ctrl && key == KEY_A) {
             selectAll();
             return true;
@@ -267,7 +265,7 @@ public final class PointsScreen extends Screen {
             else selectOnly(next);
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -281,15 +279,15 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(DrawContextExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(DrawContext graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         List<SurveyPoint> list = visible();
         int x = listX();
         int rows = rowsThatFit();
-        graphics.text(this.font, list.size() + " points  (" + multi.size() + " selected)",
+        graphics.drawText(this.textRenderer, list.size() + " points  (" + multi.size() + " selected)",
                 x, 20, 0xFFA0A0A0, false);
         if (list.isEmpty()) {
-            graphics.text(this.font, "No points. Use Add Node or the rod tool.",
+            graphics.drawText(this.textRenderer, "No points. Use Add Node or the rod tool.",
                     x, TOP, 0xFF808080, false);
             return;
         }
@@ -303,7 +301,7 @@ public final class PointsScreen extends Screen {
                 graphics.fill(x - 2, rowY - 1, x + LIST_W, rowY + ROW - 1, 0xC0406090);
             }
             int color = isSelected(i) ? 0xFFFFFFFF : 0xFFC0C0C0;
-            graphics.text(this.font, line, x, rowY, color, false);
+            graphics.drawText(this.textRenderer, line, x, rowY, color, false);
         }
         if (list.size() > rows) {
             int tx = trackX();

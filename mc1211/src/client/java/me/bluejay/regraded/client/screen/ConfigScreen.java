@@ -20,22 +20,22 @@ public final class ConfigScreen extends Screen {
         int x = (this.width - 200) / 2;
         int y = this.height / 2 - 50;
 
-        this.addRenderableWidget(ButtonWidget.builder(shotNodeLabel(), b -> {
+        this.addDrawableChild(ButtonWidget.builder(shotNodeLabel(), b -> {
                     RgSettings.toggleAddNodeOnShot();
                     b.setMessage(shotNodeLabel());
                 })
-                .bounds(x, y, 200, 20)
+                .dimensions(x, y, 200, 20)
                 .build());
 
-        this.addRenderableWidget(ButtonWidget.builder(snapLabel(), b -> {
+        this.addDrawableChild(ButtonWidget.builder(snapLabel(), b -> {
                     RgSettings.toggleSnapToBlock();
                     b.setMessage(snapLabel());
                 })
-                .bounds(x, y + 25, 200, 20)
+                .dimensions(x, y + 25, 200, 20)
                 .build());
 
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Back"), b -> this.minecraft.setScreen(parent))
-                .bounds(x, y + 55, 200, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> this.client.setScreen(parent))
+                .dimensions(x, y + 55, 200, 20)
                 .build());
     }
 

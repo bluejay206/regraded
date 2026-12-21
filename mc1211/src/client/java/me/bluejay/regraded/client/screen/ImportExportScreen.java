@@ -39,30 +39,30 @@ public final class ImportExportScreen extends Screen {
         int x = (this.width - 200) / 2;
         int y = this.height / 2 - 50;
 
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Import CSV"), b -> askPath(this::doImport))
-                .bounds(x, y, 200, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Import CSV"), b -> askPath(this::doImport))
+                .dimensions(x, y, 200, 20)
                 .build());
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Export points.csv"), b -> askPath(this::doExport))
-                .bounds(x, y + 26, 200, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Export points.csv"), b -> askPath(this::doExport))
+                .dimensions(x, y + 26, 200, 20)
                 .build());
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Import from LevelHeaded"), b -> importFromLevelHeaded())
-                .bounds(x, y + 52, 200, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Import from LevelHeaded"), b -> importFromLevelHeaded())
+                .dimensions(x, y + 52, 200, 20)
                 .build());
-        this.addRenderableWidget(ButtonWidget.builder(Text.literal("Back"), b -> this.minecraft.setScreen(parent))
-                .bounds(x, y + 88, 200, 20)
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> this.client.setScreen(parent))
+                .dimensions(x, y + 88, 200, 20)
                 .build());
     }
 
     @Override
-    public void extractRenderState(net.minecraft.client.gui.DrawContextExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(net.minecraft.client.gui.DrawContext graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         if (!status.isEmpty()) {
-            graphics.text(this.font, status, this.width / 2 - 140, this.height - 48, 0xFFA0A0A0, false);
+            graphics.drawText(this.textRenderer, status, this.width / 2 - 140, this.height - 48, 0xFFA0A0A0, false);
         }
     }
 
     private static Path root() {
-        return MinecraftClient.getInstance().gameDirectory.toPath()
+        return MinecraftClient.getInstance().runDirectory.toPath()
                 .resolve("regraded").toAbsolutePath().normalize();
     }
 
@@ -79,7 +79,7 @@ public final class ImportExportScreen extends Screen {
     }
 
     private void askPath(Consumer<Path> onChosen) {
-        this.minecraft.setScreen(new PathScreen(this, onChosen));
+        this.client.setScreen(new PathScreen(this, onChosen));
     }
 
     private void doImport(Path path) {
@@ -171,31 +171,31 @@ public final class ImportExportScreen extends Screen {
             int w = Math.min(360, this.width - 40);
             int x = (this.width - w) / 2;
             int y = this.height / 2 - 10;
-            field = new TextFieldWidget(this.font, x, y, w, 20, Text.literal("Path"));
+            field = new TextFieldWidget(this.textRenderer, x, y, w, 20, Text.literal("Path"));
             field.setMaxLength(512);
-            field.setValue(parent.defaultPath().toString());
-            this.addRenderableWidget(field);
+            field.setText(parent.defaultPath().toString());
+            this.addDrawableChild(field);
             this.setInitialFocus(field);
 
-            this.addRenderableWidget(ButtonWidget.builder(Text.literal("OK"), b -> confirm())
-                    .bounds(x, y + 28, 80, 20)
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("OK"), b -> confirm())
+                    .dimensions(x, y + 28, 80, 20)
                     .build());
-            this.addRenderableWidget(ButtonWidget.builder(Text.literal("Cancel"),
-                            b -> this.minecraft.setScreen(parent))
-                    .bounds(x + 86, y + 28, 80, 20)
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Cancel"),
+                            b -> this.client.setScreen(parent))
+                    .dimensions(x + 86, y + 28, 80, 20)
                     .build());
         }
 
         private void confirm() {
-            String text = field.getValue().trim();
+            String text = field.getText().trim();
             if (text.isEmpty()) return;
             try {
                 Path safe = confine(Path.of(text));
                 onChosen.accept(safe);
-                this.minecraft.setScreen(parent);
+                this.client.setScreen(parent);
             } catch (IOException e) {
                 parent.status = e.getMessage();
-                this.minecraft.setScreen(parent);
+                this.client.setScreen(parent);
             }
         }
 

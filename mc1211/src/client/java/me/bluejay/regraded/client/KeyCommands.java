@@ -46,7 +46,7 @@ public final class KeyCommands {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.getWindow() == null) return;
 
-            long handle = client.getWindow().handle();
+            long handle = client.getWindow().getHandle();
             boolean ctrl = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
                     || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
             boolean z = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_Z) == GLFW.GLFW_PRESS;
@@ -57,12 +57,12 @@ public final class KeyCommands {
             ctrlZWasDown = down;
 
             if (TOGGLE_MARKERS != null) {
-                while (TOGGLE_MARKERS.consumeClick()) {
+                while (TOGGLE_MARKERS.wasPressed()) {
                     PointMarkers.toggle();
                 }
             }
             if (ADD_NODE_PLAYER != null && RgSettings.addNodeOnShot()) {
-                while (ADD_NODE_PLAYER.consumeClick()) {
+                while (ADD_NODE_PLAYER.wasPressed()) {
                     addNodeAtPlayer(client);
                 }
             }
@@ -73,7 +73,7 @@ public final class KeyCommands {
     /** Add a node at the player's feet, matching LevelHeaded's rod capture. */
     public static void addNodeAtPlayer(MinecraftClient mc) {
         if (mc.player == null) return;
-        var pos = mc.player.position();
+        var pos = mc.player.getPos();
         double easting = pos.x;
         double northing = -pos.z;
         double elevation = pos.y;
@@ -81,6 +81,6 @@ public final class KeyCommands {
         Points.list().add(new SurveyPoint(id, easting, northing, elevation, "rod"));
         JobStore.save();
         mc.player.sendMessage(Text.literal(
-                String.format("Added node %s at player %.1f, %.1f, %.1f", id, easting, northing, elevation), false));
+                String.format("Added node %s at player %.1f, %.1f, %.1f", id, easting, northing, elevation)), false);
     }
 }

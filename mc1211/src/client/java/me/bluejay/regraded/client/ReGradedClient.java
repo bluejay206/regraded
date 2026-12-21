@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
@@ -39,25 +40,25 @@ public class ReGradedClient implements ClientModInitializer {
 
         // Client-only tools: hub menu, add node, delete node.
         UseItemCallback.EVENT.register((player, world, hand) -> {
-            if (!world.isClient()) return ActionResult.PASS;
+            if (!world.isClient()) return TypedActionResult.pass(player.getStackInHand(hand));
             var stack = player.getStackInHand(hand);
             MinecraftClient mc = MinecraftClient.getInstance();
 
             if (stack.isOf(ModItems.HUB)) {
                 mc.setScreen(new HubScreen());
-                return ActionResult.SUCCESS;
+                return TypedActionResult.success(player.getStackInHand(hand));
             }
             if (stack.isOf(ModItems.ADD_NODE)) {
                 return addNode(mc);
             }
             if (stack.isOf(ModItems.ADD_NODE_PLAYER)) {
-                KeyCommandManager.addNodeAtPlayer(mc);
-                return ActionResult.SUCCESS;
+                KeyCommands.addNodeAtPlayer(mc);
+                return TypedActionResult.success(player.getStackInHand(hand));
             }
             if (stack.isOf(ModItems.DELETE_NODE)) {
                 return deleteNode(mc);
             }
-            return ActionResult.PASS;
+            return TypedActionResult.pass(player.getStackInHand(hand));
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -76,18 +77,18 @@ public class ReGradedClient implements ClientModInitializer {
             PointMarkers.setHighlight(-1);
             return;
         }
-        Vec3d origin = mc.player.getEyePos(1.0f);
+        Vec3d origin = mc.player.getEyePos();
         Vec3d direction = mc.player.getRotationVector();
         int idx = PointMarkers.raycast(origin, direction, RAY_RANGE);
         PointMarkers.setHighlight(idx);
     }
 
-    private static ActionResult addNode(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) return ActionResult.PASS;
+    private static TypedActionResult addNode(MinecraftClient mc) {
+        if (mc.player == null || mc.world == null) return TypedActionResult.pass(mc.player.getMainHandStack());
         HitResult hit = mc.player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             mc.player.sendMessage(Text.literal("No block in look direction."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(mc.player.getMainHandStack());
         }
         Vec3d loc = ((BlockHitResult) hit).getPos();
         double easting = loc.x;
@@ -103,23 +104,23 @@ public class ReGradedClient implements ClientModInitializer {
         Points.list().add(new SurveyPoint(id, easting, northing, elevation, "node"));
         JobStore.save();
         mc.player.sendMessage(Text.literal(
-                String.format("Added node %s at %.4f, %.4f, %.4f", id, easting, northing, elevation), false));
-        return ActionResult.SUCCESS;
+                String.format("Added node %s at %.4f, %.4f, %.4f", id, easting, northing, elevation)), false);
+        return TypedActionResult.success(mc.player.getMainHandStack());
     }
 
-    private static ActionResult deleteNode(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) return ActionResult.PASS;
-        Vec3d origin = mc.player.getEyePos(1.0f);
+    private static TypedActionResult deleteNode(MinecraftClient mc) {
+        if (mc.player == null || mc.world == null) return TypedActionResult.pass(mc.player.getMainHandStack());
+        Vec3d origin = mc.player.getEyePos();
         Vec3d direction = mc.player.getRotationVector();
         int idx = PointMarkers.raycast(origin, direction, RAY_RANGE);
         if (idx < 0) {
             mc.player.sendMessage(Text.literal("No marker under crosshair."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(mc.player.getMainHandStack());
         }
         Points.list().removeAt(idx);
         JobStore.save();
         mc.player.sendMessage(Text.literal("Removed marker."), false);
-        return ActionResult.SUCCESS;
+        return TypedActionResult.success(mc.player.getMainHandStack());
     }
 
     private static String worldId(MinecraftClient client) {
