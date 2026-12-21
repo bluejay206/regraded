@@ -200,7 +200,7 @@ public final class PointsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(event, doubleClick)) return true;
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         int mods = 0;
         boolean shift = (mods & 1) != 0;
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
@@ -231,13 +231,13 @@ public final class PointsScreen extends Screen {
             scrollFromTrack(mouseY);
             return true;
         }
-        return super.mouseDragged(event, dx, dy);
+        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
@@ -265,7 +265,7 @@ public final class PointsScreen extends Screen {
             else selectOnly(next);
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -284,10 +284,10 @@ public final class PointsScreen extends Screen {
         List<SurveyPoint> list = visible();
         int x = listX();
         int rows = rowsThatFit();
-        graphics.text(this.font, list.size() + " points  (" + multi.size() + " selected)",
+        graphics.drawString(this.font, list.size() + " points  (" + multi.size() + " selected)",
                 x, 20, 0xFFA0A0A0, false);
         if (list.isEmpty()) {
-            graphics.text(this.font, "No points. Use Add Node or the rod tool.",
+            graphics.drawString(this.font, "No points. Use Add Node or the rod tool.",
                     x, TOP, 0xFF808080, false);
             return;
         }
@@ -301,7 +301,7 @@ public final class PointsScreen extends Screen {
                 graphics.fill(x - 2, rowY - 1, x + LIST_W, rowY + ROW - 1, 0xC0406090);
             }
             int color = isSelected(i) ? 0xFFFFFFFF : 0xFFC0C0C0;
-            graphics.text(this.font, line, x, rowY, color, false);
+            graphics.drawString(this.font, line, x, rowY, color, false);
         }
         if (list.size() > rows) {
             int tx = trackX();
