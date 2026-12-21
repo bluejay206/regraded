@@ -27,6 +27,9 @@ public final class ReGraded {
             BitApplicator.set(BitApplicator.NONE);
             LOGGER.info("No bit mod present. Regrade will queue only.");
         }
+        ModItems.ITEMS.register(modBus);
+        ModTabs.TABS.register(modBus);
+        ItemHandlers.register();
         RgCommands.register();
         LOGGER.info("ReGraded (1.21.1, NeoForge) loaded.");
     }

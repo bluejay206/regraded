@@ -1,0 +1,127 @@
+package me.bluejay.regraded;
+
+import me.bluejay.regraded.core.ElevationGrid;
+import me.bluejay.regraded.core.Points;
+import me.bluejay.regraded.core.TinSurface;
+import net.neoforged.fml.loading.FMLPaths;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Point list persistence, one folder per world, matching LevelHeaded.
+ * Files live under <gameDir>/regraded/worlds/<worldId>/points.csv.
+ * The elevation grid is the sibling .elev.bin of the CSV that was imported,
+ * recorded in grid.txt so the same grid is used on rejoin.
+ */
+public final class JobStore {
+    private static String worldId = "none";
+
+    private JobStore() {}
+
+    public static void setWorld(String id) {
+        worldId = sanitize(id);
+    }
+
+    public static void enter(String id) {
+        worldId = sanitize(id);
+        Points.clear();
+        load();
+        loadGrid();
+    }
+
+    public static void leave() {
+        save();
+        Points.clear();
+        TinSurface.setGrid(null);
+        worldId = "none";
+    }
+
+    public static String worldId() {
+        return worldId;
+    }
+
+    private static String sanitize(String id) {
+        if (id == null || id.isBlank()) return "unknown";
+        return id.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+
+    private static Path dir() {
+        return FMLPaths.GAMEDIR.get()
+                .resolve("regraded").resolve("worlds").resolve(worldId);
+    }
+
+    private static Path pointsFile() {
+        return dir().resolve("points.csv");
+    }
+
+    private static Path gridRecord() {
+        return dir().resolve("grid.txt");
+    }
+
+    public static void load() {
+        if ("none".equals(worldId)) return;
+        try {
+            Path points = pointsFile();
+            if (Files.exists(points)) {
+                Points.list().importCsv(Files.readString(points, StandardCharsets.UTF_8));
+            }
+        } catch (IOException ignored) {
+            // start empty
+        }
+    }
+
+    /**
+     * Called after a CSV import. Looks for a sibling .elev.bin with the
+     * same base name and records it for this world.
+     */
+    public static void useGridFor(Path csv) {
+        if (csv == null || "none".equals(worldId)) return;
+        String name = csv.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        Path bin = csv.resolveSibling(base + ".elev.bin");
+        try {
+            Files.createDirectories(dir());
+            if (Files.isRegularFile(bin)) {
+                Files.writeString(gridRecord(), bin.toAbsolutePath().toString(), StandardCharsets.UTF_8);
+                TinSurface.setGrid(ElevationGrid.load(bin));
+            } else {
+                Files.deleteIfExists(gridRecord());
+                TinSurface.setGrid(null);
+            }
+        } catch (IOException ignored) {
+            TinSurface.setGrid(null);
+        }
+    }
+
+    /** Load the grid recorded for this world, if any. */
+    private static void loadGrid() {
+        TinSurface.setGrid(null);
+        if ("none".equals(worldId)) return;
+        Path record = gridRecord();
+        if (!Files.isRegularFile(record)) return;
+        try {
+            String text = Files.readString(record, StandardCharsets.UTF_8).trim();
+            if (text.isEmpty()) return;
+            Path bin = Path.of(text);
+            if (Files.isRegularFile(bin)) {
+                TinSurface.setGrid(ElevationGrid.load(bin));
+            }
+        } catch (IOException ignored) {
+            // no grid
+        }
+    }
+
+    public static void save() {
+        if ("none".equals(worldId)) return;
+        try {
+            Files.createDirectories(dir());
+            Files.writeString(pointsFile(), Points.list().toCsv(), StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+            // keep the in-memory state
+        }
+    }
+}
