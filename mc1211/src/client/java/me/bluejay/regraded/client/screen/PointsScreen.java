@@ -161,7 +161,7 @@ public final class PointsScreen extends Screen {
         double x = p.easting();
         double y = p.elevation();
         double z = -p.northing();
-        client.player.connection.sendCommand(
+        client.player.networkHandler.sendChatCommand(
                 String.format("tp @s %.4f %.4f %.4f", x, y, z));
         client.setScreen(null);
     }
@@ -201,11 +201,9 @@ public final class PointsScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        int mods = modifiers;
+        int mods = 0;
         boolean shift = (mods & 1) != 0;
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
-        double mouseX = mouseX;
-        double mouseY = mouseY;
         if (onScrollbar(mouseX, mouseY)) {
             dragging = true;
             scrollFromTrack(mouseY);
@@ -314,7 +312,7 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
+    public boolean shouldPause() {
         return false;
     }
 }

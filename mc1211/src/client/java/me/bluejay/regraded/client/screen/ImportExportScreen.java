@@ -149,7 +149,7 @@ public final class ImportExportScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
+    public boolean shouldPause() {
         return false;
     }
 
@@ -200,7 +200,7 @@ public final class ImportExportScreen extends Screen {
         }
 
         @Override
-        public boolean isPauseScreen() {
+        public boolean shouldPause() {
             return false;
         }
     }
