@@ -31,7 +31,7 @@ public final class ItemHandlers {
                 return;
             }
             var stack = event.getItemStack();
-            ServerLevel level = sp.level();
+            ServerLevel level = (ServerLevel) sp.level();
 
             InteractionResult result = InteractionResult.PASS;
             if (stack.is(ModItems.REGRADE_TOOL.get())) {
@@ -83,7 +83,7 @@ public final class ItemHandlers {
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, player);
         player.sendSystemMessage(Component.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x() + "," + chunk.z()
+                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."));
         return InteractionResult.SUCCESS;
     }
@@ -99,7 +99,7 @@ public final class ItemHandlers {
         int queued = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                ChunkPos chunk = new ChunkPos(center.x() + dx, center.z() + dz);
+                ChunkPos chunk = new ChunkPos(center.x + dx, center.z + dz);
                 removed += Regrade.removeChunk(world, chunk);
                 RegradeQueue.enqueueChunk(world, chunk, player);
                 queued++;
@@ -107,7 +107,7 @@ public final class ItemHandlers {
         }
         player.sendSystemMessage(Component.literal(
                 "Removed " + removed + " chiseled blocks, queued " + queued + " chunks around "
-                        + center.x() + "," + center.z() + " (" + RegradeQueue.size() + " columns)."));
+                        + center.x + "," + center.z + " (" + RegradeQueue.size() + " columns)."));
         return InteractionResult.SUCCESS;
     }
 
@@ -142,7 +142,7 @@ public final class ItemHandlers {
         ChunkPos chunk = targetedChunk(player);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
         player.sendSystemMessage(Component.literal(
-                "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
+                "Queued chunk surfaces " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;
     }
@@ -165,7 +165,7 @@ public final class ItemHandlers {
         ChunkPos chunk = targetedChunk(player);
         int removed = Regrade.removeChunk(world, chunk);
         player.sendSystemMessage(Component.literal(
-                "Removed " + removed + " chiseled blocks from chunk " + chunk.x() + "," + chunk.z() + "."));
+                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."));
         return InteractionResult.SUCCESS;
     }
 

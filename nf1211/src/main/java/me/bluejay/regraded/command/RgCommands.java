@@ -188,7 +188,7 @@ public final class RgCommands {
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, source.getPlayer());
         source.sendSuccess(() -> Component.literal(
-                "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
+                "Queued chunk surfaces " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
     }
@@ -213,7 +213,7 @@ public final class RgCommands {
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
         source.sendSuccess(() -> Component.literal(
-                "Queued chunk surfaces under raycast " + chunk.x() + "," + chunk.z()
+                "Queued chunk surfaces under raycast " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
     }
@@ -229,7 +229,7 @@ public final class RgCommands {
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, source.getPlayer());
         source.sendSuccess(() -> Component.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x() + "," + chunk.z()
+                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."), false);
         return 1;
     }
@@ -255,7 +255,7 @@ public final class RgCommands {
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, player);
         source.sendSuccess(() -> Component.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk under raycast " + chunk.x() + "," + chunk.z()
+                "Removed " + removed + " chiseled blocks, queued chunk under raycast " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."), false);
         return 1;
     }
@@ -266,7 +266,7 @@ public final class RgCommands {
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
         source.sendSuccess(() -> Component.literal(
-                "Removed " + removed + " chiseled blocks from chunk " + chunk.x() + "," + chunk.z() + "."), false);
+                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."), false);
         return removed;
     }
 
@@ -286,7 +286,7 @@ public final class RgCommands {
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
         source.sendSuccess(() -> Component.literal(
-                "Removed " + removed + " chiseled blocks from chunk under raycast " + chunk.x() + "," + chunk.z() + "."), false);
+                "Removed " + removed + " chiseled blocks from chunk under raycast " + chunk.x + "," + chunk.z + "."), false);
         return removed;
     }
 

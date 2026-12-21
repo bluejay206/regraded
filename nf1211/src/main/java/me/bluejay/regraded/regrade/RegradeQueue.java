@@ -52,7 +52,7 @@ public final class RegradeQueue {
     public static void enqueueChunk(ServerLevel world, ChunkPos chunk, ServerPlayer reporter) {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                add(world, (chunk.x() << 4) + x, (chunk.z() << 4) + z, null);
+                add(world, (chunk.x << 4) + x, (chunk.z << 4) + z, null);
             }
         }
         RegradeQueue.reporter = reporter;
@@ -70,8 +70,8 @@ public final class RegradeQueue {
         if (pts.size() < 3) return 0;
         Delaunay d = TinSurface.triangulation(pts);
         TinClip clip = new TinClip(d);
-        int baseX = chunk.x() << 4;
-        int baseZ = chunk.z() << 4;
+        int baseX = chunk.x << 4;
+        int baseZ = chunk.z << 4;
         int queued = 0;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {

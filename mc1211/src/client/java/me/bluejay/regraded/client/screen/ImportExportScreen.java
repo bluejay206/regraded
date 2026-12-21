@@ -171,7 +171,7 @@ public final class ImportExportScreen extends Screen {
             int w = Math.min(360, this.width - 40);
             int x = (this.width - w) / 2;
             int y = this.height / 2 - 10;
-            field = new EditBox(this.font, x, y, w, 20, Text.literal("Path"));
+            field = new TextFieldWidget(this.font, x, y, w, 20, Text.literal("Path"));
             field.setMaxLength(512);
             field.setValue(parent.defaultPath().toString());
             this.addRenderableWidget(field);

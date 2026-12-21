@@ -62,7 +62,7 @@ public final class ItemHandlers {
             player.sendMessage(Text.literal("No points loaded."), false);
             return ActionResult.SUCCESS;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
             return ActionResult.SUCCESS;
@@ -83,7 +83,7 @@ public final class ItemHandlers {
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, player);
         player.sendMessage(Text.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x(), false + "," + chunk.z()
+                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."));
         return ActionResult.SUCCESS;
     }
@@ -99,7 +99,7 @@ public final class ItemHandlers {
         int queued = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                ChunkPos chunk = new ChunkPos(center.x() + dx, center.z() + dz);
+                ChunkPos chunk = new ChunkPos(center.x + dx, center.z + dz);
                 removed += Regrade.removeChunk(world, chunk);
                 RegradeQueue.enqueueChunk(world, chunk, player);
                 queued++;
@@ -107,7 +107,7 @@ public final class ItemHandlers {
         }
         player.sendMessage(Text.literal(
                 "Removed " + removed + " chiseled blocks, queued " + queued + " chunks around "
-                        + center.x(), false + "," + center.z() + " (" + RegradeQueue.size() + " columns)."));
+                        + center.x + "," + center.z + " (" + RegradeQueue.size() + " columns)."));
         return ActionResult.SUCCESS;
     }
 
@@ -117,7 +117,7 @@ public final class ItemHandlers {
             player.sendMessage(Text.literal("No points loaded."), false);
             return ActionResult.SUCCESS;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
             return ActionResult.SUCCESS;
@@ -142,13 +142,13 @@ public final class ItemHandlers {
         ChunkPos chunk = targetedChunk(player);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
         player.sendMessage(Text.literal(
-                "Queued chunk surfaces " + chunk.x(), false + "," + chunk.z()
+                "Queued chunk surfaces " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."));
         return ActionResult.SUCCESS;
     }
 
     private static ActionResult removeChiseled(ServerPlayerEntity player, ServerWorld world) {
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
             return ActionResult.SUCCESS;
@@ -165,15 +165,15 @@ public final class ItemHandlers {
         ChunkPos chunk = targetedChunk(player);
         int removed = Regrade.removeChunk(world, chunk);
         player.sendMessage(Text.literal(
-                "Removed " + removed + " chiseled blocks from chunk " + chunk.x(), false + "," + chunk.z() + "."));
+                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."));
         return ActionResult.SUCCESS;
     }
 
     private static ChunkPos targetedChunk(ServerPlayerEntity player) {
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         BlockPos pos = hit.getType() == HitResult.Type.BLOCK
                 ? ((BlockHitResult) hit).getBlockPos()
-                : player.blockPosition();
+                : player.getBlockPos();
         return new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
@@ -183,7 +183,7 @@ public final class ItemHandlers {
      * that holds the chiseled state.
      */
     private static int clearColumn(ServerWorld world, BlockPos origin) {
-        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState air = Blocks.AIR.getDefaultState();
         int cleared = 0;
         int x = origin.getX();
         int z = origin.getZ();

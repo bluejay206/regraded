@@ -60,12 +60,12 @@ public final class RgCommands {
                                     Points.clear();
                                     ensureWorld(ctx.getSource());
                                     JobStore.save();
-                                    ctx.getSource().sendSuccess(() -> Text.literal("Point list cleared."), false);
+                                    ctx.getSource().sendFeedback(() -> Text.literal("Point list cleared."), false);
                                     return 1;
                                 }))
                         .then(CommandManager.literal("status")
                                 .executes(ctx -> {
-                                    ctx.getSource().sendSuccess(() -> Text.literal(
+                                    ctx.getSource().sendFeedback(() -> Text.literal(
                                             "Queue: " + RegradeQueue.size() + " columns"), false);
                                     return 1;
                                 }))
@@ -73,13 +73,13 @@ public final class RgCommands {
                                 .executes(ctx -> {
                                     int n = RegradeQueue.size();
                                     RegradeQueue.clear();
-                                    ctx.getSource().sendSuccess(() -> Text.literal(
+                                    ctx.getSource().sendFeedback(() -> Text.literal(
                                             "Cancelled " + n + " queued columns."), false);
                                     return 1;
                                 }))
                         .then(CommandManager.literal("count")
                                 .executes(ctx -> {
-                                    ctx.getSource().sendSuccess(() -> Text.literal("Points: " + Points.size()), false);
+                                    ctx.getSource().sendFeedback(() -> Text.literal("Points: " + Points.size()), false);
                                     return 1;
                                 }))));
     }
@@ -87,7 +87,7 @@ public final class RgCommands {
     private static int importCsv(ServerCommandSource source, String pathStr) {
         Path path = Path.of(pathStr);
         if (!Files.isRegularFile(path)) {
-            source.sendFailure(Text.literal("File not found: " + path));
+            source.sendError(Text.literal("File not found: " + path));
             return 0;
         }
         try {
@@ -95,52 +95,52 @@ public final class RgCommands {
             int added = Points.list().importCsv(csv);
             ensureWorld(source);
             JobStore.save();
-            source.sendSuccess(() -> Text.literal("Imported " + added + " points (total " + Points.size() + ") from " + path.getFileName()), false);
+            source.sendFeedback(() -> Text.literal("Imported " + added + " points (total " + Points.size() + ") from " + path.getFileName()), false);
             return added;
         } catch (Exception e) {
-            source.sendFailure(Text.literal("Import failed: " + e.getMessage()));
+            source.sendError(Text.literal("Import failed: " + e.getMessage()));
             return 0;
         }
     }
 
     private static int regradeBlock(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
-        BlockPos pos = BlockPos.containing(source.getPosition());
+        ServerWorld world = source.getWorld();
+        BlockPos pos = BlockPos.ofFloored(source.getPosition());
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), source.getPlayer());
-        source.sendSuccess(() -> Text.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
+        source.sendFeedback(() -> Text.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;
     }
 
     private static int regradeBlockRaycast(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Raycast requires a player."));
+            source.sendError(Text.literal("Raycast requires a player."));
             return 0;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            source.sendFailure(Text.literal("No block in look direction."));
+            source.sendError(Text.literal("No block in look direction."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
+        ServerWorld world = source.getWorld();
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
-        source.sendSuccess(() -> Text.literal("Queued column under raycast at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
+        source.sendFeedback(() -> Text.literal("Queued column under raycast at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;
     }
 
     private static int regradeSurface(ServerCommandSource source) {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Surface regrade requires a player."));
+            source.sendError(Text.literal("Surface regrade requires a player."));
             return 0;
         }
         return regradeSurfaceAt(source, player, source.getPosition().x, -source.getPosition().z);
@@ -149,12 +149,12 @@ public final class RgCommands {
     private static int regradeSurfaceRaycast(ServerCommandSource source) {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Raycast requires a player."));
+            source.sendError(Text.literal("Raycast requires a player."));
             return 0;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            source.sendFailure(Text.literal("No block in look direction."));
+            source.sendError(Text.literal("No block in look direction."));
             return 0;
         }
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
@@ -163,136 +163,136 @@ public final class RgCommands {
 
     private static int regradeSurfaceAt(ServerCommandSource source, ServerPlayerEntity player, double easting, double northing) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
+        ServerWorld world = source.getWorld();
         int queued = RegradeQueue.enqueueTriangle(world, easting, northing, player);
         if (queued < 0) {
-            source.sendFailure(Text.literal("No TIN triangle under the target."));
+            source.sendError(Text.literal("No TIN triangle under the target."));
             return 0;
         }
-        source.sendSuccess(() -> Text.literal(
+        source.sendFeedback(() -> Text.literal(
                 "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."), false);
         return queued;
     }
 
     private static int regradeChunkSurfaces(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
-        BlockPos playerPos = BlockPos.containing(source.getPosition());
+        ServerWorld world = source.getWorld();
+        BlockPos playerPos = BlockPos.ofFloored(source.getPosition());
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, source.getPlayer());
-        source.sendSuccess(() -> Text.literal(
-                "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
+        source.sendFeedback(() -> Text.literal(
+                "Queued chunk surfaces " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
     }
 
     private static int regradeChunkSurfacesRaycast(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Raycast requires a player."));
+            source.sendError(Text.literal("Raycast requires a player."));
             return 0;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            source.sendFailure(Text.literal("No block in look direction."));
+            source.sendError(Text.literal("No block in look direction."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
+        ServerWorld world = source.getWorld();
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
-        source.sendSuccess(() -> Text.literal(
-                "Queued chunk surfaces under raycast " + chunk.x() + "," + chunk.z()
+        source.sendFeedback(() -> Text.literal(
+                "Queued chunk surfaces under raycast " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
     }
 
     private static int regradeChunk(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
-        BlockPos playerPos = BlockPos.containing(source.getPosition());
+        ServerWorld world = source.getWorld();
+        BlockPos playerPos = BlockPos.ofFloored(source.getPosition());
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, source.getPlayer());
-        source.sendSuccess(() -> Text.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x() + "," + chunk.z()
+        source.sendFeedback(() -> Text.literal(
+                "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."), false);
         return 1;
     }
 
     private static int regradeChunkRaycast(ServerCommandSource source) {
         if (Points.size() == 0) {
-            source.sendFailure(Text.literal("No points loaded. Use /rg import <csv> first."));
+            source.sendError(Text.literal("No points loaded. Use /rg import <csv> first."));
             return 0;
         }
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Raycast requires a player."));
+            source.sendError(Text.literal("Raycast requires a player."));
             return 0;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            source.sendFailure(Text.literal("No block in look direction."));
+            source.sendError(Text.literal("No block in look direction."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
+        ServerWorld world = source.getWorld();
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, player);
-        source.sendSuccess(() -> Text.literal(
-                "Removed " + removed + " chiseled blocks, queued chunk under raycast " + chunk.x() + "," + chunk.z()
+        source.sendFeedback(() -> Text.literal(
+                "Removed " + removed + " chiseled blocks, queued chunk under raycast " + chunk.x + "," + chunk.z
                         + " (" + RegradeQueue.size() + " columns)."), false);
         return 1;
     }
 
     private static int removeChunk(ServerCommandSource source) {
-        ServerWorld world = source.getLevel();
-        BlockPos playerPos = BlockPos.containing(source.getPosition());
+        ServerWorld world = source.getWorld();
+        BlockPos playerPos = BlockPos.ofFloored(source.getPosition());
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
-        source.sendSuccess(() -> Text.literal(
-                "Removed " + removed + " chiseled blocks from chunk " + chunk.x() + "," + chunk.z() + "."), false);
+        source.sendFeedback(() -> Text.literal(
+                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."), false);
         return removed;
     }
 
     private static int removeChunkRaycast(ServerCommandSource source) {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Text.literal("Raycast requires a player."));
+            source.sendError(Text.literal("Raycast requires a player."));
             return 0;
         }
-        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            source.sendFailure(Text.literal("No block in look direction."));
+            source.sendError(Text.literal("No block in look direction."));
             return 0;
         }
-        ServerWorld world = source.getLevel();
+        ServerWorld world = source.getWorld();
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int removed = Regrade.removeChunk(world, chunk);
-        source.sendSuccess(() -> Text.literal(
-                "Removed " + removed + " chiseled blocks from chunk under raycast " + chunk.x() + "," + chunk.z() + "."), false);
+        source.sendFeedback(() -> Text.literal(
+                "Removed " + removed + " chiseled blocks from chunk under raycast " + chunk.x + "," + chunk.z + "."), false);
         return removed;
     }
 
     private static void ensureWorld(ServerCommandSource source) {
         if ("none".equals(JobStore.worldId())) {
             try {
-                String name = source.getServer().getWorldData().getLevelName();
+                String name = source.getServer().getSaveProperties().getLevelName();
                 JobStore.setWorld(name);
             } catch (Exception ignored) {
                 // keep none; save will no-op

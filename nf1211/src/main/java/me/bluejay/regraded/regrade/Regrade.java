@@ -257,7 +257,7 @@ public final class Regrade {
     }
 
     private static boolean isUsableMaterial(BlockState state) {
-        if (state.isAir() || !state.isSolidRender() || !state.getFluidState().isEmpty()) return false;
+        if (state.isAir() || !state.isSolid() || !state.getFluidState().isEmpty()) return false;
         if (BlockFilter.isLitter(state) || BlockFilter.isIgnored(state)) return false;
         return true;
     }
@@ -269,10 +269,10 @@ public final class Regrade {
     public static int removeChunk(ServerLevel world, ChunkPos chunk) {
         lastRemoved = 0;
         BlockState air = Blocks.AIR.defaultBlockState();
-        int minY = world.getMinY();
-        int maxY = world.getMaxY();
-        int baseX = chunk.x() << 4;
-        int baseZ = chunk.z() << 4;
+        int minY = world.getMinBuildHeight();
+        int maxY = world.getMaxBuildHeight();
+        int baseX = chunk.x << 4;
+        int baseZ = chunk.z << 4;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = minY; y < maxY; y++) {
@@ -303,7 +303,7 @@ public final class Regrade {
         int written = 0;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                written += column(world, (chunk.x() << 4) + x, (chunk.z() << 4) + z);
+                written += column(world, (chunk.x << 4) + x, (chunk.z << 4) + z);
             }
         }
         return written;

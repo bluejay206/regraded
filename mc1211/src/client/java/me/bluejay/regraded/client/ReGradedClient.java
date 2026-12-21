@@ -67,7 +67,7 @@ public class ReGradedClient implements ClientModInitializer {
 
     /** While the delete tool is held, highlight the marker stake under the crosshair. */
     private static void updateDeleteHighlight(MinecraftClient mc) {
-        if (mc.player == null || mc.level == null) {
+        if (mc.player == null || mc.world == null) {
             PointMarkers.setHighlight(-1);
             return;
         }
@@ -83,8 +83,8 @@ public class ReGradedClient implements ClientModInitializer {
     }
 
     private static ActionResult addNode(MinecraftClient mc) {
-        if (mc.player == null || mc.level == null) return ActionResult.PASS;
-        HitResult hit = mc.player.pick(RAY_RANGE, 1.0f, false);
+        if (mc.player == null || mc.world == null) return ActionResult.PASS;
+        HitResult hit = mc.player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             mc.player.sendMessage(Text.literal("No block in look direction."), false);
             return ActionResult.SUCCESS;
@@ -108,7 +108,7 @@ public class ReGradedClient implements ClientModInitializer {
     }
 
     private static ActionResult deleteNode(MinecraftClient mc) {
-        if (mc.player == null || mc.level == null) return ActionResult.PASS;
+        if (mc.player == null || mc.world == null) return ActionResult.PASS;
         Vec3d origin = mc.player.getEyePos(1.0f);
         Vec3d direction = mc.player.getRotationVector();
         int idx = PointMarkers.raycast(origin, direction, RAY_RANGE);

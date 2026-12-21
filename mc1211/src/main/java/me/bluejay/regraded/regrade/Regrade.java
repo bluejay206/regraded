@@ -207,7 +207,7 @@ public final class Regrade {
         if (maxY == Integer.MIN_VALUE) return 0;
 
         int written = 0;
-        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState air = Blocks.AIR.getDefaultState();
         for (int dy = 1; dy <= CUT_ABOVE; dy++) {
             int y = maxY + dy;
             String key = x + "," + z + "," + y;
@@ -229,7 +229,7 @@ public final class Regrade {
      * and canopy are skipped. Skip any block already shaped in this call.
      */
     private static void clearBlockers(ServerWorld world, BlockPos surface, Set<String> shaped) {
-        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState air = Blocks.AIR.getDefaultState();
         for (int dy = -1; dy <= CUT_ABOVE; dy++) {
             BlockPos pos = surface.above(dy);
             String key = pos.getX() + "," + pos.getZ() + "," + pos.getY();
@@ -268,7 +268,7 @@ public final class Regrade {
      */
     public static int removeChunk(ServerWorld world, ChunkPos chunk) {
         lastRemoved = 0;
-        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState air = Blocks.AIR.getDefaultState();
         int minY = world.getMinY();
         int maxY = world.getMaxY();
         int baseX = chunk.getStartX();

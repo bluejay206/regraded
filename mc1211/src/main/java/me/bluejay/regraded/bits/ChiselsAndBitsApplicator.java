@@ -3,11 +3,11 @@ package me.bluejay.regraded.bits;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.WorldAccess;
 import net.minecraft.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.BlockState;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.math.Vec3d;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -75,7 +75,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
                 return false;
             }
             Class<?> factoryClass = factory.getClass();
-            in = factoryClass.getMethod("in", LevelAccessor.class, BlockPos.class);
+            in = factoryClass.getMethod("in", WorldAccess.class, BlockPos.class);
 
             Class<?> mutatorClass = Class.forName("mod.chiselsandbits.api.multistate.mutator.world.IWorldAreaMutator");
             blockInformationClass = Class.forName("mod.chiselsandbits.api.blockinformation.BlockInformation");
@@ -93,7 +93,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
             storageField.setAccessible(true);
             Class<?> statsClass = Class.forName("mod.chiselsandbits.block.entities.ChiseledBlockEntity$MutableStatistics");
             Class<?> storageClass = Class.forName("mod.chiselsandbits.api.block.storage.StateEntryStorage");
-            recalculate = statsClass.getDeclaredMethod("recalculate", LevelAccessor.class, storageClass, BlockPos.class);
+            recalculate = statsClass.getDeclaredMethod("recalculate", WorldAccess.class, storageClass, BlockPos.class);
             recalculate.setAccessible(true);
             lightBlockField = statsClass.getDeclaredField("totalLightBlockLevel");
             lightBlockField.setAccessible(true);
@@ -119,7 +119,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     }
 
     public static BlockState defaultMaterial() {
-        return Blocks.DIRT.defaultBlockState();
+        return Blocks.DIRT.getDefaultState();
     }
 
     public static String lastFailure() {
@@ -202,7 +202,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     @Override
     public boolean setBit(World world, BlockPos blockPos, int x, int y, int z, BlockState material) {
         if (!ensureResolved()) return false;
-        Vec3 local = new Vec3((x + 0.5) / BITS, (y + 0.5) / BITS, (z + 0.5) / BITS);
+        Vec3d local = new Vec3d((x + 0.5) / BITS, (y + 0.5) / BITS, (z + 0.5) / BITS);
         try {
             Object mutator = mutator(world, blockPos);
             if (mutator == null) {
@@ -223,7 +223,7 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
     @Override
     public boolean clearBit(World world, BlockPos blockPos, int x, int y, int z) {
         if (!ensureResolved()) return false;
-        Vec3 local = new Vec3((x + 0.5) / BITS, (y + 0.5) / BITS, (z + 0.5) / BITS);
+        Vec3d local = new Vec3d((x + 0.5) / BITS, (y + 0.5) / BITS, (z + 0.5) / BITS);
         try {
             Object mutator = mutator(world, blockPos);
             if (mutator == null) {
