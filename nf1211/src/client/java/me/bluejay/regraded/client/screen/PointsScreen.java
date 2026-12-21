@@ -3,11 +3,9 @@ package me.bluejay.regraded.client.screen;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -201,13 +199,13 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(event, doubleClick)) return true;
-        int mods = event.modifiers();
+        int mods = 0;
         boolean shift = (mods & 1) != 0;
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
-        double mouseX = event.x();
-        double mouseY = event.y();
+        // mouseX is a param
+        // mouseY is a param
         if (onScrollbar(mouseX, mouseY)) {
             dragging = true;
             scrollFromTrack(mouseY);
@@ -228,25 +226,25 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (dragging) {
-            scrollFromTrack(event.y());
+            scrollFromTrack(mouseY);
             return true;
         }
         return super.mouseDragged(event, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         dragging = false;
         return super.mouseReleased(event);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        int key = event.key();
-        boolean shift = (event.modifiers() & 1) != 0;
-        boolean ctrl = (event.modifiers() & 2) != 0;
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        int key = keyCode;
+        boolean shift = (modifiers & 1) != 0;
+        boolean ctrl = (modifiers & 2) != 0;
         if (ctrl && key == KEY_A) {
             selectAll();
             return true;
@@ -281,8 +279,8 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         List<SurveyPoint> list = visible();
         int x = listX();
         int rows = rowsThatFit();

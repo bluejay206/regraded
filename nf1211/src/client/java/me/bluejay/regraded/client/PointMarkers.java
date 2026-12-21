@@ -10,7 +10,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -124,7 +124,8 @@ public final class PointMarkers {
     }
 
     @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentFeatures event) {
+    public static void onRenderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.gameRenderer == null) return;
         List<SurveyPoint> points = Points.list().points();
@@ -132,10 +133,10 @@ public final class PointMarkers {
         if (!visible && !hasHighlight) return;
         if (points.isEmpty()) return;
 
-        Vec3 cam = client.gameRenderer.getMainCamera().position();
+        Vec3 cam = client.gameRenderer.getMainCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
 
         if (visible) {
             for (SurveyPoint p : points) {
@@ -158,7 +159,7 @@ public final class PointMarkers {
             whiskers(pose, lines, cam, x, y, z);
         }
 
-        buffers.endBatch(RenderTypes.lines());
+        buffers.endBatch(RenderType.lines());
     }
 
     /**
@@ -231,11 +232,11 @@ public final class PointMarkers {
         lines.addVertex(poseEntry, (float) (x1 - cam.x), (float) (y1 - cam.y), (float) (z1 - cam.z))
                 .setColor(r, g, b, 1.0f)
                 .setNormal(poseEntry, nx, ny, nz)
-                .setLineWidth(1.0f);
+                ;
         lines.addVertex(poseEntry, (float) (x2 - cam.x), (float) (y2 - cam.y), (float) (z2 - cam.z))
                 .setColor(r, g, b, 1.0f)
                 .setNormal(poseEntry, nx, ny, nz)
-                .setLineWidth(1.0f);
+                ;
     }
 
     public static void tick(Minecraft client) {

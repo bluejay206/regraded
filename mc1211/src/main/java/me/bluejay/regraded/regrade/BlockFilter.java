@@ -30,14 +30,14 @@ public final class BlockFilter {
 
     public static boolean isLitter(BlockState state) {
         ensureLoaded();
-        Identifier id = Registries.BLOCK.getKey(state.getBlock());
-        return id != null && LITTER.contains(id);
+        Identifier id = Registries.BLOCK.getId(state.getBlock());
+        return LITTER.contains(id);
     }
 
     public static boolean isIgnored(BlockState state) {
         ensureLoaded();
-        Identifier id = Registries.BLOCK.getKey(state.getBlock());
-        return id != null && IGNORE.contains(id);
+        Identifier id = Registries.BLOCK.getId(state.getBlock());
+        return IGNORE.contains(id);
     }
 
     private static void ensureLoaded() {
@@ -68,7 +68,7 @@ public final class BlockFilter {
                 } else {
                     continue;
                 }
-                into.add(Identifier.parse(id));
+                into.add(Identifier.of(id));
             }
         } catch (Exception e) {
             ReGraded.LOGGER.warn("BlockFilter failed to load {}: {}", name, e.getMessage());

@@ -165,8 +165,7 @@ public final class RegradeQueue {
                 written += Regrade.column(job.world, job.x, job.z, job.clip);
             } catch (Exception e) {
                 if (reporter != null) {
-                    reporter.sendMessage(Text.literal(
-                            "Regrade error at " + job.x + "," + job.z + ": " + e.getMessage(), false));
+                    reporter.sendMessage(Text.literal("Regrade error at " + job.x + "," + job.z + ": " + e.getMessage()), false);
                 }
             }
             done++;

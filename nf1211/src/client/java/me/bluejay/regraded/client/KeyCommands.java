@@ -26,16 +26,12 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = ReGraded.MOD_ID, value = Dist.CLIENT)
 public final class KeyCommands {
 
-    public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(
-            ReGraded.id("regraded")
-    );
-
     public static final KeyMapping TOGGLE_MARKERS = new KeyMapping(
             "key.regraded.markers",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_UNKNOWN,
-            CATEGORY
+            "key.categories.regraded"
     );
 
     public static final KeyMapping ADD_NODE_PLAYER = new KeyMapping(
@@ -43,7 +39,7 @@ public final class KeyCommands {
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V,
-            CATEGORY
+            "key.categories.regraded"
     );
 
     private static boolean ctrlZWasDown;
@@ -51,7 +47,6 @@ public final class KeyCommands {
     private KeyCommands() {}
 
     public static void register(RegisterKeyMappingsEvent event) {
-        event.registerCategory(CATEGORY);
         event.register(TOGGLE_MARKERS);
         event.register(ADD_NODE_PLAYER);
     }
@@ -61,7 +56,7 @@ public final class KeyCommands {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.getWindow() == null) return;
 
-        long handle = client.getWindow().handle();
+        long handle = client.getWindow().getWindow();
         boolean ctrl = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_SUPER) == GLFW.GLFW_PRESS

@@ -79,8 +79,8 @@ public final class ChiselsAndBitsApplicator implements BitApplicator {
 
             Class<?> mutatorClass = Class.forName("mod.chiselsandbits.api.multistate.mutator.world.IWorldAreaMutator");
             blockInformationClass = Class.forName("mod.chiselsandbits.api.blockinformation.BlockInformation");
-            overrideInAreaTarget = mutatorClass.getMethod("overrideInAreaTarget", blockInformationClass, Vec3.class);
-            clearInAreaTarget = mutatorClass.getMethod("clearInAreaTarget", Vec3.class);
+            overrideInAreaTarget = mutatorClass.getMethod("overrideInAreaTarget", blockInformationClass, Vec3d.class);
+            clearInAreaTarget = mutatorClass.getMethod("clearInAreaTarget", Vec3d.class);
             batchMethod = mutatorClass.getMethod("batch");
 
             Class<?> batchInterface = Class.forName("mod.chiselsandbits.api.util.IBatchMutation");

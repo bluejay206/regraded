@@ -8,6 +8,7 @@ import net.minecraft.text.Text;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BlockState;
@@ -27,7 +28,7 @@ public final class ItemHandlers {
     public static void register() {
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (world.isClient() || !(player instanceof ServerPlayerEntity sp)) {
-                return ActionResult.PASS;
+                return TypedActionResult.pass(player.getStackInHand(hand));
             }
             var stack = player.getStackInHand(hand);
             ServerWorld level = sp.getServerWorld();
@@ -53,46 +54,45 @@ public final class ItemHandlers {
             if (stack.isOf(ModItems.REMOVE_CHUNK)) {
                 return removeChunk(sp, level);
             }
-            return ActionResult.PASS;
+            return TypedActionResult.pass(player.getStackInHand(hand));
         });
     }
 
-    private static ActionResult regradeBlock(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult regradeBlock(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
-        player.sendMessage(Text.literal(
-                "Queued column at " + pos.getX(), false + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."));
-        return ActionResult.SUCCESS;
+        player.sendMessage(Text.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
-    private static ActionResult regradeChunk(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult regradeChunk(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         ChunkPos chunk = targetedChunk(player);
         int removed = Regrade.removeChunk(world, chunk);
         RegradeQueue.enqueueChunk(world, chunk, player);
         player.sendMessage(Text.literal(
                 "Removed " + removed + " chiseled blocks, queued chunk " + chunk.x + "," + chunk.z
-                        + " (" + RegradeQueue.size() + " columns)."));
-        return ActionResult.SUCCESS;
+                        + " (" + RegradeQueue.size() + " columns)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
     /** Queue the targeted chunk and the eight chunks around it. */
-    private static ActionResult regradeArea(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult regradeArea(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         ChunkPos center = targetedChunk(player);
         int removed = 0;
@@ -107,66 +107,66 @@ public final class ItemHandlers {
         }
         player.sendMessage(Text.literal(
                 "Removed " + removed + " chiseled blocks, queued " + queued + " chunks around "
-                        + center.x + "," + center.z + " (" + RegradeQueue.size() + " columns)."));
-        return ActionResult.SUCCESS;
+                        + center.x + "," + center.z + " (" + RegradeQueue.size() + " columns)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
     /** Queue the TIN triangle under the raycast. Bits outside the edges are skipped. */
-    private static ActionResult regradeSurface(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult regradeSurface(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         int queued = RegradeQueue.enqueueTriangle(world, pos.getX() + 0.5, -(pos.getZ() + 0.5), player);
         if (queued < 0) {
             player.sendMessage(Text.literal("No TIN triangle under the target."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         player.sendMessage(Text.literal(
-                "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size(), false + " in queue)."));
-        return ActionResult.SUCCESS;
+                "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
     /** Queue only the columns in the targeted chunk that intersect the TIN. */
-    private static ActionResult regradeChunkSurfaces(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult regradeChunkSurfaces(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         ChunkPos chunk = targetedChunk(player);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
         player.sendMessage(Text.literal(
                 "Queued chunk surfaces " + chunk.x + "," + chunk.z
-                        + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."));
-        return ActionResult.SUCCESS;
+                        + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
-    private static ActionResult removeChiseled(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult removeChiseled(ServerPlayerEntity player, ServerWorld world) {
         HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
         if (hit.getType() != HitResult.Type.BLOCK) {
             player.sendMessage(Text.literal("No block in look direction."), false);
-            return ActionResult.SUCCESS;
+            return TypedActionResult.success(player.getStackInHand(hand));
         }
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         int cleared = clearColumn(world, pos);
         player.sendMessage(Text.literal(
-                "Cleared chiseled column at " + pos.getX(), false + "," + pos.getZ()
-                        + " (" + cleared + " blocks)."));
-        return ActionResult.SUCCESS;
+                "Cleared chiseled column at " + pos.getX() + "," + pos.getZ()
+                        + " (" + cleared + " blocks)."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
-    private static ActionResult removeChunk(ServerPlayerEntity player, ServerWorld world) {
+    private static TypedActionResult removeChunk(ServerPlayerEntity player, ServerWorld world) {
         ChunkPos chunk = targetedChunk(player);
         int removed = Regrade.removeChunk(world, chunk);
         player.sendMessage(Text.literal(
-                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."));
-        return ActionResult.SUCCESS;
+                "Removed " + removed + " chiseled blocks from chunk " + chunk.x + "," + chunk.z + "."), false);
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 
     private static ChunkPos targetedChunk(ServerPlayerEntity player) {

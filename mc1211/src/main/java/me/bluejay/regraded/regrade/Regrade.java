@@ -231,7 +231,7 @@ public final class Regrade {
     private static void clearBlockers(ServerWorld world, BlockPos surface, Set<String> shaped) {
         BlockState air = Blocks.AIR.getDefaultState();
         for (int dy = -1; dy <= CUT_ABOVE; dy++) {
-            BlockPos pos = surface.above(dy);
+            BlockPos pos = surface.up(dy);
             String key = pos.getX() + "," + pos.getZ() + "," + pos.getY();
             if (shaped.contains(key)) continue;
             BlockState state = world.getBlockState(pos);
@@ -269,8 +269,8 @@ public final class Regrade {
     public static int removeChunk(ServerWorld world, ChunkPos chunk) {
         lastRemoved = 0;
         BlockState air = Blocks.AIR.getDefaultState();
-        int minY = world.getMinY();
-        int maxY = world.getMaxY();
+        int minY = world.getBottomY();
+        int maxY = world.getTopY();
         int baseX = chunk.getStartX();
         int baseZ = chunk.getStartZ();
         for (int x = 0; x < 16; x++) {
@@ -289,7 +289,7 @@ public final class Regrade {
     }
 
     private static boolean isChiseled(BlockState state) {
-        Identifier id = Registries.BLOCK.getKey(state.getBlock());
+        Identifier id = Registries.BLOCK.getId(state.getBlock());
         return id != null && CHISELED.equals(id);
     }
 
