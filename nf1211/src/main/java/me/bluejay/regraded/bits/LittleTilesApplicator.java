@@ -52,6 +52,13 @@ public final class LittleTilesApplicator implements BitApplicator {
     private Method convertTo;
     private Method getStateByAttribute;
 
+    // Batch: collect all boxes for one column, apply in a single updateTiles.
+    private Level batchWorld;
+    private BlockPos batchPos;
+    private Object batchBE;
+    private final List<Object> pendingAdds = new ArrayList<>();
+    private final List<Object> pendingCuts = new ArrayList<>();
+
     @Override
     public boolean isAvailable() {
         resolve();
@@ -104,10 +111,14 @@ public final class LittleTilesApplicator implements BitApplicator {
         resolve();
         if (!available) return false;
         try {
-            Object be = ensureBE(world, pos);
-            if (be == null) return false;
             Object box = boxCtor.newInstance(x, y, z, x + 1, y + 1, z + 1);
             Object element = elementCtor.newInstance(material, WHITE);
+            if (batchWorld != null && batchPos != null && batchPos.equals(pos)) {
+                pendingAdds.add(new Object[]{element, box});
+                return true;
+            }
+            Object be = ensureBE(world, pos);
+            if (be == null) return false;
             updateTiles.invoke(be, (Consumer<Object>) interactor -> {
                 try {
                     Object collection = noneStructureTiles.invoke(interactor);
@@ -128,9 +139,13 @@ public final class LittleTilesApplicator implements BitApplicator {
         resolve();
         if (!available) return false;
         try {
+            Object cutter = boxCtor.newInstance(x, y, z, x + 1, y + 1, z + 1);
+            if (batchWorld != null && batchPos != null && batchPos.equals(pos)) {
+                pendingCuts.add(cutter);
+                return true;
+            }
             Object be = world.getBlockEntity(pos);
             if (be == null || !beTilesClass.isInstance(be)) return false;
-            Object cutter = boxCtor.newInstance(x, y, z, x + 1, y + 1, z + 1);
             List<Object> cutters = new ArrayList<>();
             cutters.add(cutter);
             updateTiles.invoke(be, (Consumer<Object>) interactor -> {
@@ -145,6 +160,61 @@ public final class LittleTilesApplicator implements BitApplicator {
         } catch (Throwable t) {
             lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
             return false;
+        }
+    }
+
+    @Override
+    public void beginBatch(Level world, BlockPos pos) {
+        resolve();
+        if (!available) return;
+        try {
+            batchWorld = world;
+            batchPos = pos;
+            batchBE = ensureBE(world, pos);
+            pendingAdds.clear();
+            pendingCuts.clear();
+            lastFailure = "";
+        } catch (Throwable t) {
+            lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
+            batchWorld = null;
+            batchPos = null;
+            batchBE = null;
+        }
+    }
+
+    @Override
+    public void endBatch() {
+        if (batchBE == null) {
+            batchWorld = null;
+            batchPos = null;
+            return;
+        }
+        try {
+            Object be = batchBE;
+            List<Object> adds = new ArrayList<>(pendingAdds);
+            List<Object> cuts = new ArrayList<>(pendingCuts);
+            updateTiles.invoke(be, (Consumer<Object>) interactor -> {
+                try {
+                    Object collection = noneStructureTiles.invoke(interactor);
+                    for (Object pair : adds) {
+                        Object[] p = (Object[]) pair;
+                        collectionAdd.invoke(collection, p[0], p[1]);
+                    }
+                    if (!cuts.isEmpty()) {
+                        collectionExclude.invoke(collection, grid16, cuts);
+                    }
+                } catch (Exception e) {
+                    lastFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+                }
+            });
+        } catch (Throwable t) {
+            lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
+        } finally {
+            batchWorld = null;
+            batchPos = null;
+            batchBE = null;
+            pendingAdds.clear();
+            pendingCuts.clear();
         }
     }
 
