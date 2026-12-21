@@ -56,7 +56,7 @@ set "ZIPFILE=RG_src_%dt:~2,6%_%dt:~8,4%_b%BUILD_NUM%.zip"
 echo Timestamp: %TIMESTAMP%
 echo Build number: %BUILD_NUM%
 echo Target: %TARGET%
-if %BUILD_ALL%==1 echo Mode: -all (mc1211 + mc2612, no launch)
+if %BUILD_ALL%==1 echo Mode: -all (mc1211 + mc2612 + nf1211 + nf2612, no launch)
 echo Target ZIP: %ZIPFILE%
 
 if %CLEAR%==1 (
@@ -66,6 +66,8 @@ if %CLEAR%==1 (
     if exist build rd /s /q build 2>nul
     if exist mc1211\build rd /s /q mc1211\build 2>nul
     if exist mc2612\build rd /s /q mc2612\build 2>nul
+    if exist nf1211\build rd /s /q nf1211\build 2>nul
+    if exist nf2612\build rd /s /q nf2612\build 2>nul
     if exist core\build rd /s /q core\build 2>nul
 )
 
@@ -75,13 +77,35 @@ call gradlew clean --quiet
 set OVERALL=pass
 set RESULT_MC1211=skip
 set RESULT_MC2612=skip
+set RESULT_NF1211=skip
+set RESULT_NF2612=skip
 
 if %BUILD_ALL%==1 (
     call :build_target mc1211 RESULT_MC1211
     call :build_target mc2612 RESULT_MC2612
+    call :build_target nf1211 RESULT_NF1211
+    call :build_target nf2612 RESULT_NF2612
 ) else (
     if /i "%TARGET%"=="mc2612" (
         call :build_target mc2612 RESULT_MC2612
+    ) else if /i "%TARGET%"=="nf1211" (
+        call :build_target nf1211 RESULT_NF1211
+        if %NORUN%==0 (
+            if "!RESULT_NF1211!"=="pass" (
+                echo.
+                echo Launching :nf1211:runClient...
+                call gradlew :nf1211:runClient > run_output.log 2>&1
+            )
+        )
+    ) else if /i "%TARGET%"=="nf2612" (
+        call :build_target nf2612 RESULT_NF2612
+        if %NORUN%==0 (
+            if "!RESULT_NF2612!"=="pass" (
+                echo.
+                echo Launching :nf2612:runClient...
+                call gradlew :nf2612:runClient > run_output.log 2>&1
+            )
+        )
     ) else (
         call :build_target mc1211 RESULT_MC1211
         if %NORUN%==0 (
@@ -96,9 +120,9 @@ if %BUILD_ALL%==1 (
 
 set CSVFILE=Build_Status.csv
 if not exist %CSVFILE% (
-    echo timestamp,build_number,overall,mc1211,mc2612,zip_filename,git_short_hash > %CSVFILE%
+    echo timestamp,build_number,overall,mc1211,mc2612,nf1211,nf2612,zip_filename,git_short_hash > %CSVFILE%
 )
-echo %TIMESTAMP%,%BUILD_NUM%,%OVERALL%,%RESULT_MC1211%,%RESULT_MC2612%,%ZIPFILE%,%GIT_HASH% >> %CSVFILE%
+echo %TIMESTAMP%,%BUILD_NUM%,%OVERALL%,%RESULT_MC1211%,%RESULT_MC2612%,%RESULT_NF1211%,%RESULT_NF2612%,%ZIPFILE%,%GIT_HASH% >> %CSVFILE%
 
 echo.
 echo Creating zip: %ZIPFILE%
@@ -110,29 +134,23 @@ for %%f in (build.gradle gradle.properties settings.gradle prepareBuild.bat READ
     if exist "%%f" copy /y "%%f" "%STAGE%\" >nul
 )
 
-for %%d in (core mc1211 mc2612) do (
+for %%d in (core mc1211 mc2612 nf1211 nf2612) do (
     if exist "%%d" (
         robocopy "%%d" "%STAGE%\%%d" /E /XD build .gradle run /NFL /NDL /NJH /NJS /NC /NS >nul
     )
 )
 
-if exist "mc1211\build\libs" (
-    mkdir "%STAGE%\mc1211\libs" 2>nul
-    copy /y "mc1211\build\libs\regraded-*.jar" "%STAGE%\mc1211\libs\" >nul 2>&1
-)
-if exist "mc2612\build\libs" (
-    mkdir "%STAGE%\mc2612\libs" 2>nul
-    copy /y "mc2612\build\libs\regraded-*.jar" "%STAGE%\mc2612\libs\" >nul 2>&1
+for %%d in (mc1211 mc2612 nf1211 nf2612) do (
+    if exist "%%d\build\libs" (
+        mkdir "%STAGE%\%%d\libs" 2>nul
+        copy /y "%%d\build\libs\regraded-*.jar" "%STAGE%\%%d\libs\" >nul 2>&1
+    )
+    if exist "build_%%d_*.log" (
+        mkdir "%STAGE%\%%d\logs" 2>nul
+        copy /y "build_%%d_*.log" "%STAGE%\%%d\logs\" >nul 2>&1
+    )
 )
 
-if exist "build_mc1211_*.log" (
-    mkdir "%STAGE%\mc1211\logs" 2>nul
-    copy /y "build_mc1211_*.log" "%STAGE%\mc1211\logs\" >nul 2>&1
-)
-if exist "build_mc2612_*.log" (
-    mkdir "%STAGE%\mc2612\logs" 2>nul
-    copy /y "build_mc2612_*.log" "%STAGE%\mc2612\logs\" >nul 2>&1
-)
 if exist run_output.log (
     mkdir "%STAGE%\logs" 2>nul
     copy /y run_output.log "%STAGE%\logs\" >nul
@@ -154,7 +172,7 @@ if exist run_output.log del run_output.log
 taskkill /f /im java.exe 2>nul
 
 echo.
-echo Build #%BUILD_NUM% overall=%OVERALL%  mc1211=%RESULT_MC1211%  mc2612=%RESULT_MC2612%
+echo Build #%BUILD_NUM% overall=%OVERALL%  mc1211=%RESULT_MC1211%  mc2612=%RESULT_MC2612%  nf1211=%RESULT_NF1211%  nf2612=%RESULT_NF2612%
 echo Previous logs archived to old_logs\
 echo Previous source zips archived to old_builds\
 goto :eof
