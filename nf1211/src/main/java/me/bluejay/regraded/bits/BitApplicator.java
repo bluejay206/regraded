@@ -46,6 +46,6 @@ public interface BitApplicator {
 
     final class Holder {
         private static BitApplicator INSTANCE = NONE;
-        private BitApplicator() {}
+        private Holder() {}
     }
 }
