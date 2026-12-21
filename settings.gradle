@@ -4,6 +4,10 @@ pluginManagement {
             name = 'Fabric'
             url = 'https://maven.fabricmc.net/'
         }
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases'
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -18,3 +22,4 @@ rootProject.name = 'regraded'
 include 'core'
 include 'mc2612'
 include 'mc1211'
+include 'nf1211'

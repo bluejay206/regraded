@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="regraded"
+version="${file.jarVersion}"
+displayName="ReGraded"
+authors="bluejay"
+description="Survey-driven terrain regrade. LittleTiles applicator on NeoForge 1.21.1."
+
+[[dependencies.regraded]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.regraded]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.regraded]]
+modId="littletiles"
+type="optional"
+versionRange="[1.6,)"
+ordering="AFTER"
+side="BOTH"
