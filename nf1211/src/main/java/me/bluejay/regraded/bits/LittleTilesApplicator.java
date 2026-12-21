@@ -7,37 +7,48 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Soft-dependency applicator for LittleTiles (NeoForge 1.21.1).
- * Resolves BETiles, LittleGroup, LittleBox, LittleElement, and LittleGrid
- * by name on first use. Places a 1/16 grid box for each setBit; clearBit
- * removes any box that contains the bit coordinate.
+ *
+ * Real API (CreativeMD/LittleTiles 1.21):
+ *   BETiles.updateTiles(Consumer<BlockEntityInteractor>)
+ *   interactor.noneStructureTiles() -> ParentCollection
+ *   collection.add(LittleElement, LittleBox)
+ *   collection.exclude(LittleGrid, List<LittleBox>)   // cut
  *
  * Grid size 16 matches the bit resolution used by the regrade path.
  */
 public final class LittleTilesApplicator implements BitApplicator {
     private static final int GRID = 16;
+    private static final int WHITE = 0xFFFFFFFF;
 
     private boolean resolved;
     private boolean available;
     private String lastFailure = "";
 
     private Class<?> beTilesClass;
-    private Class<?> littleGroupClass;
     private Class<?> littleBoxClass;
     private Class<?> littleElementClass;
+    private Class<?> littleTileClass;
     private Class<?> littleGridClass;
     private Class<?> blockTileClass;
+    private Class<?> interactorClass;
+    private Class<?> parentCollectionClass;
 
-    private Method updateTiles;
-    private Method convertTo;
-    private Method getGrid;
     private Object grid16;
-
     private Constructor<?> boxCtor;
     private Constructor<?> elementCtor;
-    private Constructor<?> groupCtor;
+    private Constructor<?> tileCtor;
+    private Method updateTiles;
+    private Method noneStructureTiles;
+    private Method collectionAdd;
+    private Method collectionExclude;
+    private Method convertTo;
+    private Method getStateByAttribute;
 
     @Override
     public boolean isAvailable() {
@@ -55,33 +66,27 @@ public final class LittleTilesApplicator implements BitApplicator {
         resolved = true;
         try {
             beTilesClass = Class.forName("team.creative.littletiles.common.block.entity.BETiles");
-            littleGroupClass = Class.forName("team.creative.littletiles.common.block.little.tile.group.LittleGroup");
             littleBoxClass = Class.forName("team.creative.littletiles.common.math.box.LittleBox");
             littleElementClass = Class.forName("team.creative.littletiles.common.block.little.element.LittleElement");
+            littleTileClass = Class.forName("team.creative.littletiles.common.block.little.tile.LittleTile");
             littleGridClass = Class.forName("team.creative.littletiles.common.grid.LittleGrid");
             blockTileClass = Class.forName("team.creative.littletiles.common.block.mc.BlockTile");
+            interactorClass = Class.forName("team.creative.littletiles.common.block.entity.BETiles$BlockEntityInteractor");
+            parentCollectionClass = Class.forName("team.creative.littletiles.common.block.little.tile.parent.ParentCollection");
 
-            // LittleGrid.get(int) or similar; try common accessors
-            try {
-                Method get = littleGridClass.getMethod("get", int.class);
-                grid16 = get.invoke(null, GRID);
-            } catch (NoSuchMethodException e) {
-                // fall through; grid may be an enum
-                for (Object c : littleGridClass.getEnumConstants()) {
-                    if (c.toString().contains("16") || c.toString().contains(String.valueOf(GRID))) {
-                        grid16 = c;
-                        break;
-                    }
-                }
-            }
+            Method gridGet = littleGridClass.getMethod("get", int.class);
+            grid16 = gridGet.invoke(null, GRID);
 
             boxCtor = littleBoxClass.getConstructor(int.class, int.class, int.class, int.class, int.class, int.class);
             elementCtor = littleElementClass.getConstructor(BlockState.class, int.class);
-            groupCtor = littleGroupClass.getConstructor();
+            tileCtor = littleTileClass.getConstructor(BlockState.class, int.class, littleBoxClass);
 
-            updateTiles = beTilesClass.getMethod("updateTiles", java.util.function.Consumer.class);
+            updateTiles = beTilesClass.getMethod("updateTiles", Consumer.class);
+            noneStructureTiles = interactorClass.getMethod("noneStructureTiles");
+            collectionAdd = parentCollectionClass.getMethod("add", littleElementClass, littleBoxClass);
+            collectionExclude = parentCollectionClass.getMethod("exclude", littleGridClass, List.class);
             convertTo = beTilesClass.getMethod("convertTo", littleGridClass);
-            getGrid = littleGroupClass.getMethod("getGrid");
+            getStateByAttribute = blockTileClass.getMethod("getStateByAttribute", Level.class, BlockPos.class, int.class);
 
             available = true;
             ReGradedMod.LOGGER.info("LittleTiles API resolved.");
@@ -100,22 +105,16 @@ public final class LittleTilesApplicator implements BitApplicator {
             Object be = ensureBE(world, pos);
             if (be == null) return false;
             Object box = boxCtor.newInstance(x, y, z, x + 1, y + 1, z + 1);
-            Object element = elementCtor.newInstance(material, 0xFFFFFFFF);
-            Object group = groupCtor.newInstance();
-            // group.add(grid, element, box) — method name may vary; try add
-            Method add = littleGroupClass.getMethod("add", littleGridClass, littleElementClass, littleBoxClass);
-            Object grid = grid16 != null ? grid16 : getGrid.invoke(group);
-            add.invoke(group, grid, element, box);
-            // Merge into the block entity via updateTiles
-            updateTiles.invoke(be, (java.util.function.Consumer<Object>) tiles -> {
+            Object element = elementCtor.newInstance(material, WHITE);
+            updateTiles.invoke(be, (Consumer<Object>) interactor -> {
                 try {
-                    Method none = tiles.getClass().getMethod("noneStructureTiles");
-                    Object list = none.invoke(tiles);
-                    list.getClass().getMethod("add", Object.class).invoke(list, /* tile from group */ null);
-                } catch (Exception ignored) {}
+                    Object collection = noneStructureTiles.invoke(interactor);
+                    collectionAdd.invoke(collection, element, box);
+                } catch (Exception e) {
+                    lastFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+                }
             });
-            lastFailure = "";
-            return true;
+            return lastFailure.isEmpty();
         } catch (Throwable t) {
             lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
             return false;
@@ -126,21 +125,34 @@ public final class LittleTilesApplicator implements BitApplicator {
     public boolean clearBit(Level world, BlockPos pos, int x, int y, int z) {
         resolve();
         if (!available) return false;
-        // Clearing a single bit requires splitting boxes; deferred until the
-        // exact LittleTiles cut API is confirmed. For now report unavailable.
-        lastFailure = "clearBit not yet wired for LittleTiles";
-        return false;
+        try {
+            Object be = world.getBlockEntity(pos);
+            if (be == null || !beTilesClass.isInstance(be)) return false;
+            Object cutter = boxCtor.newInstance(x, y, z, x + 1, y + 1, z + 1);
+            List<Object> cutters = new ArrayList<>();
+            cutters.add(cutter);
+            updateTiles.invoke(be, (Consumer<Object>) interactor -> {
+                try {
+                    Object collection = noneStructureTiles.invoke(interactor);
+                    collectionExclude.invoke(collection, grid16, cutters);
+                } catch (Exception e) {
+                    lastFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+                }
+            });
+            return lastFailure.isEmpty();
+        } catch (Throwable t) {
+            lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
+            return false;
+        }
     }
 
     private Object ensureBE(Level world, BlockPos pos) throws Exception {
         Object be = world.getBlockEntity(pos);
         if (be != null && beTilesClass.isInstance(be)) return be;
-        // Convert the block to a LittleTiles block if needed.
-        Method getState = blockTileClass.getMethod("getStateByAttribute", Level.class, BlockPos.class, int.class);
-        BlockState tileState = (BlockState) getState.invoke(null, world, pos, 0);
+        BlockState tileState = (BlockState) getStateByAttribute.invoke(null, world, pos, 0);
         world.setBlock(pos, tileState, 3);
         be = world.getBlockEntity(pos);
-        if (be != null && beTilesClass.isInstance(be) && grid16 != null) {
+        if (be != null && beTilesClass.isInstance(be)) {
             convertTo.invoke(be, grid16);
         }
         return be;
