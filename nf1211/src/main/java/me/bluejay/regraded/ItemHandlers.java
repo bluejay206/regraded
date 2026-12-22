@@ -70,7 +70,7 @@ public final class ItemHandlers {
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         Regrade.clearColumn(world, pos.getX(), pos.getZ());
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
-        player.sendSystemMessage(Component.literal(
+        if (RgSettings.verbose()) player.sendSystemMessage(Component.literal(
                 "Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;
     }
@@ -129,7 +129,7 @@ public final class ItemHandlers {
             player.sendSystemMessage(Component.literal("No TIN triangle under the target."));
             return InteractionResult.SUCCESS;
         }
-        player.sendSystemMessage(Component.literal(
+        if (RgSettings.verbose()) player.sendSystemMessage(Component.literal(
                 "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;
     }
@@ -142,7 +142,7 @@ public final class ItemHandlers {
         }
         ChunkPos chunk = targetedChunk(player);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
-        player.sendSystemMessage(Component.literal(
+        if (RgSettings.verbose()) player.sendSystemMessage(Component.literal(
                 "Queued chunk surfaces " + chunk.x + "," + chunk.z
                         + " (" + queued + " columns inside TIN, " + RegradeQueue.size() + " in queue)."));
         return InteractionResult.SUCCESS;

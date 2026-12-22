@@ -121,7 +121,7 @@ public final class RgCommands {
         Regrade.clearColumn(world, pos.getX(), pos.getZ());
         Regrade.clearColumn(world, pos.getX(), pos.getZ());
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), source.getPlayer());
-        source.sendSuccess(() -> Component.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
+        if (RgSettings.verbose()) source.sendSuccess(() -> Component.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;
     }
 
@@ -143,7 +143,7 @@ public final class RgCommands {
         ServerLevel world = source.getLevel();
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
-        source.sendSuccess(() -> Component.literal("Queued column under raycast at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
+        if (RgSettings.verbose()) source.sendSuccess(() -> Component.literal("Queued column under raycast at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;
     }
 
@@ -182,7 +182,7 @@ public final class RgCommands {
             source.sendFailure(Component.literal("No TIN triangle under the target."));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal(
+        if (RgSettings.verbose()) source.sendSuccess(() -> Component.literal(
                 "Queued triangle surface (" + queued + " columns, " + RegradeQueue.size() + " in queue)."), false);
         return queued;
     }
@@ -196,7 +196,7 @@ public final class RgCommands {
         BlockPos playerPos = BlockPos.containing(source.getPosition());
         ChunkPos chunk = new ChunkPos(playerPos.getX() >> 4, playerPos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, source.getPlayer());
-        source.sendSuccess(() -> Component.literal(
+        if (RgSettings.verbose()) source.sendSuccess(() -> Component.literal(
                 "Queued chunk surfaces " + chunk.x() + "," + chunk.z()
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
@@ -221,7 +221,7 @@ public final class RgCommands {
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         ChunkPos chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
         int queued = RegradeQueue.enqueueChunkSurfaces(world, chunk, player);
-        source.sendSuccess(() -> Component.literal(
+        if (RgSettings.verbose()) source.sendSuccess(() -> Component.literal(
                 "Queued chunk surfaces under raycast " + chunk.x() + "," + chunk.z()
                         + " (" + queued + " columns inside TIN)."), false);
         return queued;
