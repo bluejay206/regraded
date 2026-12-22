@@ -61,27 +61,30 @@ public final class KeyCommands {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.getWindow() == null) return;
 
-        long handle = client.getWindow().handle();
-        boolean ctrl = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_SUPER) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_SUPER) == GLFW.GLFW_PRESS;
-        boolean z = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_Z) == GLFW.GLFW_PRESS;
-        boolean down = ctrl && z;
-        if (down && !ctrlZWasDown) {
+        long handle = client.getWindow().getWindow();
+        boolean ctrl = glfwDown(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
+                || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)
+                || glfwDown(handle, GLFW.GLFW_KEY_LEFT_SUPER)
+                || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_SUPER);
+        boolean z = glfwDown(handle, GLFW.GLFW_KEY_Z);
+        // Fire when either key completes the combo, so Ctrl-then-Z and Z-then-Ctrl both work.
+        boolean edge = (ctrl && z && !zWasDown) || (z && ctrl && !ctrlWasDown);
+        if (edge) {
             PointMarkers.toggle();
         }
-        ctrlZWasDown = down;
-
-        while (TOGGLE_MARKERS.consumeClick()) {
-            PointMarkers.toggle();
-        }
+        ctrlWasDown = ctrl;
+        zWasDown = z;
         if (RgSettings.addNodeOnShot()) {
             while (ADD_NODE_PLAYER.consumeClick()) {
                 addNodeAtPlayer(client);
             }
         }
         PointMarkers.tick(client);
+    }
+
+    private static boolean glfwDown(long handle, int key) {
+        int state = GLFW.glfwGetKey(handle, key);
+        return state == GLFW.GLFW_PRESS || state == GLFW.GLFW_REPEAT;
     }
 
     /** Add a node at the player's feet, matching LevelHeaded's rod capture. */

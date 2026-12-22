@@ -48,13 +48,17 @@ public final class KeyCommands {
 
             long handle = client.getWindow().getHandle();
             boolean ctrl = glfwDown(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
-                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL);
+                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)
+                    || glfwDown(handle, GLFW.GLFW_KEY_LEFT_SUPER)
+                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_SUPER);
             boolean z = glfwDown(handle, GLFW.GLFW_KEY_Z);
-            boolean down = ctrl && z;
-            if (down && !ctrlZWasDown) {
+            // Fire when either key completes the combo, so Ctrl-then-Z and Z-then-Ctrl both work.
+            boolean edge = (ctrl && z && !zWasDown) || (z && ctrl && !ctrlWasDown);
+            if (edge) {
                 PointMarkers.toggle();
             }
-            ctrlZWasDown = down;
+            ctrlWasDown = ctrl;
+            zWasDown = z;
             if (ADD_NODE_PLAYER != null && RgSettings.addNodeOnShot()) {
                 while (ADD_NODE_PLAYER.wasPressed()) {
                     addNodeAtPlayer(client);
