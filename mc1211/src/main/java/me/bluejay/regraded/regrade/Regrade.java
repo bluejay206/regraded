@@ -58,7 +58,6 @@ public final class Regrade {
     private static int lastCutBlocks = 0;
     private static int lastClearedBits = 0;
     private static int lastRemoved = 0;
-        materialOverride = null;
     private static BlockState materialOverride = null;
 
     private Regrade() {}
@@ -69,10 +68,13 @@ public final class Regrade {
 
     public static int column(ServerWorld world, int x, int z, Clip clip) {
         Set<String> shaped = new HashSet<>();
-        int written = shapeColumn(world, x, z, null, null, shaped, clip);
+        int written = shapeColumn(world, x, z, null, materialOverride, shaped, clip);
         written += cutAboveShaped(world, x, z, shaped);
         return written;
     }
+
+    public static void setMaterialOverride(BlockState mat) { materialOverride = mat; }
+    public static BlockState materialOverride() { return materialOverride; }
 
     /**
      * Shape one block of a column and any adjacent blocks the TIN crosses into.

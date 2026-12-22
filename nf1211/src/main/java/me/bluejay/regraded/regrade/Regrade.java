@@ -58,7 +58,6 @@ public final class Regrade {
     private static int lastCutBlocks = 0;
     private static int lastClearedBits = 0;
     private static int lastRemoved = 0;
-        materialOverride = null;
     private static BlockState materialOverride = null;
 
     private Regrade() {}
