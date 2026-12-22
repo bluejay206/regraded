@@ -9,6 +9,9 @@ import net.minecraft.text.Text;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.BlockState;
 import net.minecraft.util.math.ChunkPos;
 
 import java.util.ArrayDeque;
@@ -188,11 +191,11 @@ public final class RegradeQueue {
         }
     }
 
-    private static void captureOffhand(ServerPlayer player) {
+    private static void captureOffhand(ServerPlayerEntity player) {
         if (player == null) return;
-        ItemStack off = player.getOffhandItem();
+        ItemStack off = player.getOffHandStack();
         if (off.getItem() instanceof BlockItem bi) {
-            Regrade.setMaterialOverride(bi.getBlock().defaultBlockState());
+            Regrade.setMaterialOverride(bi.getBlock().getDefaultState());
         } else {
             Regrade.setMaterialOverride(null);
         }
