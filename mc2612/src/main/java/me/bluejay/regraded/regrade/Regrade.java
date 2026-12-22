@@ -306,8 +306,8 @@ public final class Regrade {
      */
     public static int clearColumn(ServerLevel world, int x, int z) {
         BlockState air = Blocks.AIR.defaultBlockState();
-        int minY = world.getMinBuildHeight();
-        int maxY = world.getMaxBuildHeight();
+        int minY = world.getMinY();
+        int maxY = world.getMaxY();
         int cleared = 0;
         for (int y = minY; y < maxY; y++) {
             BlockPos pos = new BlockPos(x, y, z);
