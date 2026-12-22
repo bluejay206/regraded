@@ -5,6 +5,7 @@ import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.ModItems;
 import me.bluejay.regraded.ReGraded;
 import me.bluejay.regraded.RgSettings;
+import me.bluejay.regraded.client.input.KeyInput;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -25,16 +26,13 @@ public final class KeyCommands {
     public static KeyBinding TOGGLE_MARKERS;
     public static KeyBinding ADD_NODE_PLAYER;
 
-    private static boolean ctrlWasDown;
-    private static boolean zWasDown;
-
     private KeyCommands() {}
 
     public static void register() {
         TOGGLE_MARKERS = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.regraded.markers",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_UNKNOWN,
+                GLFW.GLFW_KEY_Z,
                 "key.categories.regraded"
         ));
         ADD_NODE_PLAYER = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -47,19 +45,13 @@ public final class KeyCommands {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.getWindow() == null) return;
 
-            long handle = client.getWindow().getHandle();
-            boolean ctrl = glfwDown(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
-                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)
-                    || glfwDown(handle, GLFW.GLFW_KEY_LEFT_SUPER)
-                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_SUPER);
-            boolean z = glfwDown(handle, GLFW.GLFW_KEY_Z);
-            // Fire when either key completes the combo, so Ctrl-then-Z and Z-then-Ctrl both work.
-            boolean edge = (ctrl && z && !zWasDown) || (z && ctrl && !ctrlWasDown);
-            if (edge) {
-                PointMarkers.toggle();
+            while (TOGGLE_MARKERS.wasPressed()) {
+                // Ctrl-Z / Cmd-Z only, so plain Z stays LevelHeaded's.
+                // The key itself is rebindable; the Ctrl guard is the convention.
+                if (KeyInput.isCtrlOrCmdDown()) {
+                    PointMarkers.toggle();
+                }
             }
-            ctrlWasDown = ctrl;
-            zWasDown = z;
             if (ADD_NODE_PLAYER != null && RgSettings.addNodeOnShot()) {
                 while (ADD_NODE_PLAYER.wasPressed()) {
                     addNodeAtPlayer(client);
@@ -67,11 +59,6 @@ public final class KeyCommands {
             }
             PointMarkers.tick(client);
         });
-    }
-
-    private static boolean glfwDown(long handle, int key) {
-        int state = GLFW.glfwGetKey(handle, key);
-        return state == GLFW.GLFW_PRESS || state == GLFW.GLFW_REPEAT;
     }
 
     /** Add a node at the player's feet, matching LevelHeaded's rod capture. */

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.ReGradedMod;
 import me.bluejay.regraded.RgSettings;
+import me.bluejay.regraded.client.input.KeyInput;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.minecraft.client.KeyMapping;
@@ -19,9 +20,13 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Rebindable keys for ReGraded, matching LevelHeaded's key-per-action pattern.
- * Ctrl-Z (or Cmd-Z on macOS) stays the marker toggle so plain Z remains LevelHeaded's.
- * V adds a node at the player only when RgSettings.addNodeOnShot is on
- * (off by default, so LevelHeaded shot saves do not also add nodes).
+ * <p>
+ * Each action is one {@code KeyMapping}. The tick reads only {@code consumeClick()}
+ * and {@code KeyInput.isCtrlOrCmdDown()} — no raw key codes — so rebinding and
+ * the controls-screen conflict check work. Ctrl-Z (Cmd-Z on macOS) is the
+ * convention for markers so plain Z stays LevelHeaded's; the key itself is
+ * rebindable. V adds a node at the player only when {@code RgSettings.addNodeOnShot}
+ * is on (off by default).
  */
 @EventBusSubscriber(modid = ReGradedMod.MOD_ID, value = Dist.CLIENT)
 public final class KeyCommands {
@@ -34,7 +39,7 @@ public final class KeyCommands {
             "key.regraded.markers",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_UNKNOWN,
+            GLFW.GLFW_KEY_Z,
             CATEGORY
     );
 
@@ -45,9 +50,6 @@ public final class KeyCommands {
             GLFW.GLFW_KEY_V,
             CATEGORY
     );
-
-    private static boolean ctrlWasDown;
-    private static boolean zWasDown;
 
     private KeyCommands() {}
 
@@ -62,30 +64,19 @@ public final class KeyCommands {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.getWindow() == null) return;
 
-        long handle = client.getWindow().getWindow();
-        boolean ctrl = glfwDown(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)
-                || glfwDown(handle, GLFW.GLFW_KEY_LEFT_SUPER)
-                || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_SUPER);
-        boolean z = glfwDown(handle, GLFW.GLFW_KEY_Z);
-        // Fire when either key completes the combo, so Ctrl-then-Z and Z-then-Ctrl both work.
-        boolean edge = (ctrl && z && !zWasDown) || (z && ctrl && !ctrlWasDown);
-        if (edge) {
-            PointMarkers.toggle();
+        while (TOGGLE_MARKERS.consumeClick()) {
+            // Ctrl-Z / Cmd-Z only, so plain Z stays LevelHeaded's.
+            // The key itself is rebindable; the Ctrl guard is the convention.
+            if (KeyInput.isCtrlOrCmdDown()) {
+                PointMarkers.toggle();
+            }
         }
-        ctrlWasDown = ctrl;
-        zWasDown = z;
         if (RgSettings.addNodeOnShot()) {
             while (ADD_NODE_PLAYER.consumeClick()) {
                 addNodeAtPlayer(client);
             }
         }
         PointMarkers.tick(client);
-    }
-
-    private static boolean glfwDown(long handle, int key) {
-        int state = GLFW.glfwGetKey(handle, key);
-        return state == GLFW.GLFW_PRESS || state == GLFW.GLFW_REPEAT;
     }
 
     /** Add a node at the player's feet, matching LevelHeaded's rod capture. */
