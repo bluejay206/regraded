@@ -82,12 +82,15 @@ public final class JobStore {
         String name = csv.getFileName().toString();
         int dot = name.lastIndexOf('.');
         String base = dot > 0 ? name.substring(0, dot) : name;
-        Path bin = csv.resolveSibling(base + ".elev.bin");
+        Path source = csv.resolveSibling(base + ".elev.bin");
         try {
             Files.createDirectories(dir());
-            if (Files.isRegularFile(bin)) {
-                Files.writeString(gridRecord(), bin.toAbsolutePath().toString(), StandardCharsets.UTF_8);
-                TinSurface.setGrid(ElevationGrid.load(bin));
+            if (Files.isRegularFile(source)) {
+                // Copy the bin into the world folder so each world owns its own copy.
+                Path local = dir().resolve(base + ".elev.bin");
+                Files.copy(source, local, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(gridRecord(), local.getFileName().toString(), StandardCharsets.UTF_8);
+                TinSurface.setGrid(ElevationGrid.load(local));
             } else {
                 Files.deleteIfExists(gridRecord());
                 TinSurface.setGrid(null);
@@ -97,7 +100,7 @@ public final class JobStore {
         }
     }
 
-    /** Load the grid recorded for this world, if any. */
+    /** Load the grid recorded for this world, if any. Looks only inside the world folder. */
     private static void loadGrid() {
         TinSurface.setGrid(null);
         if ("none".equals(worldId)) return;
@@ -106,7 +109,11 @@ public final class JobStore {
         try {
             String text = Files.readString(record, StandardCharsets.UTF_8).trim();
             if (text.isEmpty()) return;
-            Path bin = Path.of(text);
+            // Prefer the world-local copy. Fall back to an absolute path from older records.
+            Path bin = dir().resolve(text);
+            if (!Files.isRegularFile(bin)) {
+                bin = Path.of(text);
+            }
             if (Files.isRegularFile(bin)) {
                 TinSurface.setGrid(ElevationGrid.load(bin));
             }
