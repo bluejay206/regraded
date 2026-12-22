@@ -273,7 +273,6 @@ public final class Regrade {
      */
     public static int removeChunk(ServerWorld world, ChunkPos chunk) {
         lastRemoved = 0;
-        materialOverride = null;
         BlockState air = Blocks.AIR.getDefaultState();
         int minY = world.getBottomY();
         int maxY = world.getTopY();
@@ -322,7 +321,6 @@ public final class Regrade {
         lastCutBlocks = 0;
         lastClearedBits = 0;
         lastRemoved = 0;
-        materialOverride = null;
     }
 
     public static String elevationRange() {
