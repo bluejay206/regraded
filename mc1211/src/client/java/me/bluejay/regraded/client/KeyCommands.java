@@ -47,20 +47,14 @@ public final class KeyCommands {
             if (client.player == null || client.getWindow() == null) return;
 
             long handle = client.getWindow().getHandle();
-            boolean ctrl = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                    || GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
-            boolean z = GLFW.glfwGetKey(handle, GLFW.GLFW_KEY_Z) == GLFW.GLFW_PRESS;
+            boolean ctrl = glfwDown(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
+                    || glfwDown(handle, GLFW.GLFW_KEY_RIGHT_CONTROL);
+            boolean z = glfwDown(handle, GLFW.GLFW_KEY_Z);
             boolean down = ctrl && z;
             if (down && !ctrlZWasDown) {
                 PointMarkers.toggle();
             }
             ctrlZWasDown = down;
-
-            if (TOGGLE_MARKERS != null) {
-                while (TOGGLE_MARKERS.wasPressed()) {
-                    PointMarkers.toggle();
-                }
-            }
             if (ADD_NODE_PLAYER != null && RgSettings.addNodeOnShot()) {
                 while (ADD_NODE_PLAYER.wasPressed()) {
                     addNodeAtPlayer(client);
@@ -68,6 +62,11 @@ public final class KeyCommands {
             }
             PointMarkers.tick(client);
         });
+    }
+
+    private static boolean glfwDown(long handle, int key) {
+        int state = GLFW.glfwGetKey(handle, key);
+        return state == GLFW.GLFW_PRESS || state == GLFW.GLFW_REPEAT;
     }
 
     /** Add a node at the player's feet, matching LevelHeaded's rod capture. */
