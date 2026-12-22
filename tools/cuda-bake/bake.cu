@@ -34,7 +34,7 @@ struct GridHeader {
     int32_t height;
 };
 
-static const int MAX_SIDE = 8192;
+static const int MAX_SIDE = 16384;
 static const float EMPTY = std::numeric_limits<float>::quiet_NaN();
 
 static int cellOf(double v, double cell) {
