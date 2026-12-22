@@ -1,6 +1,7 @@
 package me.bluejay.regraded.command;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.regrade.Regrade;
