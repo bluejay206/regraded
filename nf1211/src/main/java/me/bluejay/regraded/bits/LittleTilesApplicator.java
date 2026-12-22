@@ -46,6 +46,8 @@ public final class LittleTilesApplicator implements BitApplicator {
     private Constructor<?> elementCtor;
     private Constructor<?> tileCtor;
     private Method updateTiles;
+    private Method updateTilesSecretly;
+    private Method updateTilesFull;
     private Method noneStructureTiles;
     private Method collectionAdd;
     private Method collectionExclude;
@@ -91,6 +93,8 @@ public final class LittleTilesApplicator implements BitApplicator {
             tileCtor = littleTileClass.getConstructor(BlockState.class, int.class, littleBoxClass);
 
             updateTiles = beTilesClass.getMethod("updateTiles", Consumer.class);
+            updateTilesSecretly = beTilesClass.getMethod("updateTilesSecretly", Consumer.class);
+            updateTilesFull = beTilesClass.getMethod("updateTiles");
             noneStructureTiles = interactorClass.getMethod("noneStructureTiles");
             collectionAdd = parentCollectionClass.getMethod("add", littleElementClass, littleBoxClass);
             collectionExclude = parentCollectionClass.getMethod("exclude", littleGridClass, List.class);
@@ -191,9 +195,10 @@ public final class LittleTilesApplicator implements BitApplicator {
         }
         try {
             Object be = batchBE;
-            List<Object> adds = new ArrayList<>(pendingAdds);
-            List<Object> cuts = new ArrayList<>(pendingCuts);
-            updateTiles.invoke(be, (Consumer<Object>) interactor -> {
+            List<Object> adds = coalesce(pendingAdds);
+            List<Object> cuts = coalesceBoxes(pendingCuts);
+            // Silently apply all boxes, then one full update at the end.
+            updateTilesSecretly.invoke(be, (Consumer<Object>) interactor -> {
                 try {
                     Object collection = noneStructureTiles.invoke(interactor);
                     for (Object pair : adds) {
@@ -207,6 +212,7 @@ public final class LittleTilesApplicator implements BitApplicator {
                     lastFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
                 }
             });
+            updateTilesFull.invoke(be);
         } catch (Throwable t) {
             lastFailure = t.getClass().getSimpleName() + ": " + t.getMessage();
         } finally {
@@ -216,6 +222,88 @@ public final class LittleTilesApplicator implements BitApplicator {
             pendingAdds.clear();
             pendingCuts.clear();
         }
+    }
+
+    /**
+     * Merge adjacent same-material 1x1x1 boxes into larger boxes.
+     * Groups by element, then for each y-level merges consecutive x,z runs.
+     */
+    private List<Object> coalesce(List<Object> pairs) throws Exception {
+        if (pairs.size() < 2) return pairs;
+        // Group by element identity
+        java.util.Map<Object, java.util.List<int[]>> byElement = new java.util.LinkedHashMap<>();
+        for (Object pair : pairs) {
+            Object[] p = (Object[]) pair;
+            Object element = p[0];
+            Object box = p[1];
+            // Extract min from the box via reflection (minX,minY,minZ)
+            int minX = (int) littleBoxClass.getField("minX").get(box);
+            int minY = (int) littleBoxClass.getField("minY").get(box);
+            int minZ = (int) littleBoxClass.getField("minZ").get(box);
+            byElement.computeIfAbsent(element, k -> new java.util.ArrayList<>()).add(new int[]{minX, minY, minZ});
+        }
+        List<Object> result = new java.util.ArrayList<>();
+        for (var entry : byElement.entrySet()) {
+            Object element = entry.getKey();
+            java.util.List<int[]> cells = entry.getValue();
+            // Sort by y, x, z
+            cells.sort((a, b) -> {
+                int c = Integer.compare(a[1], b[1]);
+                if (c != 0) return c;
+                c = Integer.compare(a[0], b[0]);
+                if (c != 0) return c;
+                return Integer.compare(a[2], b[2]);
+            });
+            // Merge consecutive z for same y,x
+            int i = 0;
+            while (i < cells.size()) {
+                int[] start = cells.get(i);
+                int y = start[1], x = start[0], z0 = start[2];
+                int z1 = z0 + 1;
+                int j = i + 1;
+                while (j < cells.size() && cells.get(j)[1] == y && cells.get(j)[0] == x && cells.get(j)[2] == z1) {
+                    z1++;
+                    j++;
+                }
+                Object box = boxCtor.newInstance(x, y, z0, x + 1, y + 1, z1);
+                result.add(new Object[]{element, box});
+                i = j;
+            }
+        }
+        return result;
+    }
+
+    private List<Object> coalesceBoxes(List<Object> boxes) throws Exception {
+        if (boxes.size() < 2) return boxes;
+        java.util.List<int[]> cells = new java.util.ArrayList<>();
+        for (Object box : boxes) {
+            int minX = (int) littleBoxClass.getField("minX").get(box);
+            int minY = (int) littleBoxClass.getField("minY").get(box);
+            int minZ = (int) littleBoxClass.getField("minZ").get(box);
+            cells.add(new int[]{minX, minY, minZ});
+        }
+        cells.sort((a, b) -> {
+            int c = Integer.compare(a[1], b[1]);
+            if (c != 0) return c;
+            c = Integer.compare(a[0], b[0]);
+            if (c != 0) return c;
+            return Integer.compare(a[2], b[2]);
+        });
+        List<Object> result = new java.util.ArrayList<>();
+        int i = 0;
+        while (i < cells.size()) {
+            int[] start = cells.get(i);
+            int y = start[1], x = start[0], z0 = start[2];
+            int z1 = z0 + 1;
+            int j = i + 1;
+            while (j < cells.size() && cells.get(j)[1] == y && cells.get(j)[0] == x && cells.get(j)[2] == z1) {
+                z1++;
+                j++;
+            }
+            result.add(boxCtor.newInstance(x, y, z0, x + 1, y + 1, z1));
+            i = j;
+        }
+        return result;
     }
 
     private Object ensureBE(Level world, BlockPos pos) throws Exception {
