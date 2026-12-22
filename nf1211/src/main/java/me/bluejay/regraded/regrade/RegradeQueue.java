@@ -11,6 +11,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -44,12 +47,14 @@ public final class RegradeQueue {
     public static boolean isEmpty() { return QUEUE.isEmpty(); }
 
     public static void enqueueColumn(ServerLevel world, int x, int z, ServerPlayer reporter) {
+        captureOffhand(reporter);
         add(world, x, z, null);
         RegradeQueue.reporter = reporter;
         ensureRegistered();
     }
 
     public static void enqueueChunk(ServerLevel world, ChunkPos chunk, ServerPlayer reporter) {
+        captureOffhand(reporter);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 add(world, (chunk.x << 4) + x, (chunk.z << 4) + z, null);
@@ -66,6 +71,7 @@ public final class RegradeQueue {
      * Returns the number of columns queued.
      */
     public static int enqueueChunkSurfaces(ServerLevel world, ChunkPos chunk, ServerPlayer reporter) {
+        captureOffhand(reporter);
         List<SurveyPoint> pts = Points.list().points();
         if (pts.size() < 3) return 0;
         Delaunay d = TinSurface.triangulation(pts);
@@ -105,6 +111,7 @@ public final class RegradeQueue {
      * Returns the number of columns queued, or -1 if no triangle contains the point.
      */
     public static int enqueueTriangle(ServerLevel world, double easting, double northing, ServerPlayer reporter) {
+        captureOffhand(reporter);
         List<SurveyPoint> pts = Points.list().points();
         Delaunay d = TinSurface.triangulation(pts);
         Delaunay.Triangle t = d.triangleAt(easting, northing);
@@ -182,6 +189,17 @@ public final class RegradeQueue {
             written = 0;
             ENQUEUED.clear();
             reporter = null;
+            Regrade.setMaterialOverride(null);
+        }
+    }
+
+    private static void captureOffhand(ServerPlayer player) {
+        if (player == null) return;
+        ItemStack off = player.getOffhandItem();
+        if (off.getItem() instanceof BlockItem bi) {
+            Regrade.setMaterialOverride(bi.getBlock().defaultBlockState());
+        } else {
+            Regrade.setMaterialOverride(null);
         }
     }
 

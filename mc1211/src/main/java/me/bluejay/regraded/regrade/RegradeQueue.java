@@ -43,12 +43,14 @@ public final class RegradeQueue {
     public static boolean isEmpty() { return QUEUE.isEmpty(); }
 
     public static void enqueueColumn(ServerWorld world, int x, int z, ServerPlayerEntity reporter) {
+        captureOffhand(reporter);
         add(world, x, z, null);
         RegradeQueue.reporter = reporter;
         ensureRegistered();
     }
 
     public static void enqueueChunk(ServerWorld world, ChunkPos chunk, ServerPlayerEntity reporter) {
+        captureOffhand(reporter);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 add(world, (chunk.getStartX()) + x, (chunk.getStartZ()) + z, null);
@@ -65,6 +67,7 @@ public final class RegradeQueue {
      * Returns the number of columns queued.
      */
     public static int enqueueChunkSurfaces(ServerWorld world, ChunkPos chunk, ServerPlayerEntity reporter) {
+        captureOffhand(reporter);
         List<SurveyPoint> pts = Points.list().points();
         if (pts.size() < 3) return 0;
         Delaunay d = TinSurface.triangulation(pts);
@@ -104,6 +107,7 @@ public final class RegradeQueue {
      * Returns the number of columns queued, or -1 if no triangle contains the point.
      */
     public static int enqueueTriangle(ServerWorld world, double easting, double northing, ServerPlayerEntity reporter) {
+        captureOffhand(reporter);
         List<SurveyPoint> pts = Points.list().points();
         Delaunay d = TinSurface.triangulation(pts);
         Delaunay.Triangle t = d.triangleAt(easting, northing);
@@ -180,6 +184,17 @@ public final class RegradeQueue {
             written = 0;
             ENQUEUED.clear();
             reporter = null;
+            Regrade.setMaterialOverride(null);
+        }
+    }
+
+    private static void captureOffhand(ServerPlayer player) {
+        if (player == null) return;
+        ItemStack off = player.getOffhandItem();
+        if (off.getItem() instanceof BlockItem bi) {
+            Regrade.setMaterialOverride(bi.getBlock().defaultBlockState());
+        } else {
+            Regrade.setMaterialOverride(null);
         }
     }
 

@@ -51,12 +51,15 @@ public final class Regrade {
     private static final int BITS = 16;
     private static final int CUT_ABOVE = 8;
     private static final Identifier CHISELED = Identifier.of("chiselsandbits", "chiseled");
+    private static final String LITTLETILES_NS = "littletiles";
 
     private static double lastMin = Double.NaN;
     private static double lastMax = Double.NaN;
     private static int lastCutBlocks = 0;
     private static int lastClearedBits = 0;
     private static int lastRemoved = 0;
+        materialOverride = null;
+    private static BlockState materialOverride = null;
 
     private Regrade() {}
 
@@ -268,6 +271,7 @@ public final class Regrade {
      */
     public static int removeChunk(ServerWorld world, ChunkPos chunk) {
         lastRemoved = 0;
+        materialOverride = null;
         BlockState air = Blocks.AIR.getDefaultState();
         int minY = world.getBottomY();
         int maxY = world.getTopY();
@@ -290,7 +294,8 @@ public final class Regrade {
 
     private static boolean isChiseled(BlockState state) {
         Identifier id = Registries.BLOCK.getId(state.getBlock());
-        return id != null && CHISELED.equals(id);
+        if (id == null) return false;
+        return CHISELED.equals(id) || LITTLETILES_NS.equals(id.getNamespace());
     }
 
     public static int block(ServerWorld world, BlockPos origin) {
@@ -315,6 +320,7 @@ public final class Regrade {
         lastCutBlocks = 0;
         lastClearedBits = 0;
         lastRemoved = 0;
+        materialOverride = null;
     }
 
     public static String elevationRange() {

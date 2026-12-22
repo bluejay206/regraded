@@ -51,12 +51,15 @@ public final class Regrade {
     private static final int BITS = 16;
     private static final int CUT_ABOVE = 8;
     private static final Identifier CHISELED = Identifier.fromNamespaceAndPath("chiselsandbits", "chiseled");
+    private static final String LITTLETILES_NS = "littletiles";
 
     private static double lastMin = Double.NaN;
     private static double lastMax = Double.NaN;
     private static int lastCutBlocks = 0;
     private static int lastClearedBits = 0;
     private static int lastRemoved = 0;
+        materialOverride = null;
+    private static BlockState materialOverride = null;
 
     private Regrade() {}
 
@@ -66,10 +69,13 @@ public final class Regrade {
 
     public static int column(ServerLevel world, int x, int z, Clip clip) {
         Set<String> shaped = new HashSet<>();
-        int written = shapeColumn(world, x, z, null, null, shaped, clip);
+        int written = shapeColumn(world, x, z, null, materialOverride, shaped, clip);
         written += cutAboveShaped(world, x, z, shaped);
         return written;
     }
+
+    public static void setMaterialOverride(BlockState mat) { materialOverride = mat; }
+    public static BlockState materialOverride() { return materialOverride; }
 
     /**
      * Shape one block of a column and any adjacent blocks the TIN crosses into.
@@ -268,6 +274,7 @@ public final class Regrade {
      */
     public static int removeChunk(ServerLevel world, ChunkPos chunk) {
         lastRemoved = 0;
+        materialOverride = null;
         BlockState air = Blocks.AIR.defaultBlockState();
         int minY = world.getMinY();
         int maxY = world.getMaxY();
@@ -290,7 +297,8 @@ public final class Regrade {
 
     private static boolean isChiseled(BlockState state) {
         Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id != null && CHISELED.equals(id);
+        if (id == null) return false;
+        return CHISELED.equals(id) || LITTLETILES_NS.equals(id.getNamespace());
     }
 
     public static int block(ServerLevel world, BlockPos origin) {
@@ -315,6 +323,7 @@ public final class Regrade {
         lastCutBlocks = 0;
         lastClearedBits = 0;
         lastRemoved = 0;
+        materialOverride = null;
     }
 
     public static String elevationRange() {
