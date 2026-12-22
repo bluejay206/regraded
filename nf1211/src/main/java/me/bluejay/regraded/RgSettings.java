@@ -12,6 +12,9 @@ public final class RgSettings {
      *  Off by default so nodes land on the exact raycast location. */
     private static boolean snapToBlock = false;
 
+    /** When true, status messages are sent. Off for silent gameplay. */
+    private static boolean verbose = true;
+
     private RgSettings() {}
 
     public static boolean addNodeOnShot() { return addNodeOnShot; }
@@ -25,4 +28,8 @@ public final class RgSettings {
     public static void setSnapToBlock(boolean value) { snapToBlock = value; }
 
     public static void toggleSnapToBlock() { snapToBlock = !snapToBlock; }
+
+    public static boolean verbose() { return verbose; }
+    public static void setVerbose(boolean value) { verbose = value; }
+    public static void toggleVerbose() { verbose = !verbose; }
 }

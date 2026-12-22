@@ -77,6 +77,13 @@ public final class RgCommands {
                                             "Cancelled " + n + " queued columns."), false);
                                     return 1;
                                 }))
+                        .then(Commands.literal("verbose")
+                                .executes(ctx -> {
+                                    RgSettings.toggleVerbose();
+                                    boolean on = RgSettings.verbose();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Verbose: " + (on ? "ON" : "OFF")), false);
+                                    return 1;
+                                }))
                         .then(Commands.literal("count")
                                 .executes(ctx -> {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Points: " + Points.size()), false);

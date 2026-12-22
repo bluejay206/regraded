@@ -1,5 +1,6 @@
 package me.bluejay.regraded.regrade;
 
+import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.core.Delaunay;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
@@ -184,7 +185,7 @@ public final class RegradeQueue {
             String src = TinSurface.lastSource();
             String msg = "Regrade complete (" + written + " bits) [" + src + "]" + range
                     + (fail.isEmpty() ? "" : " [" + fail + "]") + ".";
-            reporter.sendSystemMessage(Component.literal(msg));
+            if (RgSettings.verbose()) reporter.sendSystemMessage(Component.literal(msg));
             written = 0;
             ENQUEUED.clear();
             reporter = null;
