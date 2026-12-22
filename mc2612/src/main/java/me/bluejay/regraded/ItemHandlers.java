@@ -75,6 +75,33 @@ public final class ItemHandlers {
         return InteractionResult.SUCCESS;
     }
 
+
+    private static InteractionResult regradeBlock3x3(ServerPlayer player, ServerLevel world) {
+        if (Points.size() == 0) {
+            player.sendSystemMessage(Component.literal("No points loaded."));
+            return InteractionResult.SUCCESS;
+        }
+        HitResult hit = player.pick(RAY_RANGE, 1.0f, false);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            player.sendSystemMessage(Component.literal("No block in look direction."));
+            return InteractionResult.SUCCESS;
+        }
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        int queued = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = pos.getX() + dx;
+                int z = pos.getZ() + dz;
+                Regrade.clearColumn(world, x, z);
+                RegradeQueue.enqueueColumn(world, x, z, player);
+                queued++;
+            }
+        }
+        if (RgSettings.verbose()) player.sendSystemMessage(Component.literal(
+                "Queued " + queued + " columns around " + pos.getX() + "," + pos.getZ()
+                        + " (" + RegradeQueue.size() + " in queue)."));
+        return InteractionResult.SUCCESS;
+    }
     private static InteractionResult regradeChunk(ServerPlayer player, ServerLevel world) {
         if (Points.size() == 0) {
             player.sendSystemMessage(Component.literal("No points loaded."));

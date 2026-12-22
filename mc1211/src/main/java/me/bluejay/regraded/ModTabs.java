@@ -21,6 +21,7 @@ public final class ModTabs {
             .entries((displayContext, entries) -> {
                 entries.add(ModItems.HUB);
                 entries.add(ModItems.REGRADE_TOOL);
+                entries.add(ModItems.REGRADE_TOOL_3X3);
                 entries.add(ModItems.REGRADE_CHUNK);
                 entries.add(ModItems.REGRADE_AREA);
                 entries.add(ModItems.REGRADE_SURFACE);

@@ -15,6 +15,7 @@ public final class ModItems {
             DeferredRegister.createItems(ReGraded.MOD_ID);
 
     public static final DeferredItem<Item> REGRADE_TOOL = ITEMS.registerItem("regrade_tool", props -> new Item(props.stacksTo(1)));
+    public static final DeferredItem<Item> REGRADE_TOOL_3X3 = ITEMS.registerItem("regrade_tool_3x3", props -> new Item(props.stacksTo(1)));
 
     public static final DeferredItem<Item> REGRADE_CHUNK = ITEMS.registerItem("regrade_chunk", props -> new Item(props.stacksTo(1)));
 

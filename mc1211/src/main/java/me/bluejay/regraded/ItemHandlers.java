@@ -36,6 +36,9 @@ public final class ItemHandlers {
             if (stack.isOf(ModItems.REGRADE_TOOL)) {
                 return regradeBlock(sp, level);
             }
+            if (stack.isOf(ModItems.REGRADE_TOOL_3X3)) {
+                return regradeBlock3x3(sp, level);
+            }
             if (stack.isOf(ModItems.REGRADE_CHUNK)) {
                 return regradeChunk(sp, level);
             }
@@ -75,6 +78,33 @@ public final class ItemHandlers {
         return TypedActionResult.success(player.getMainHandStack());
     }
 
+
+    private static TypedActionResult regradeBlock3x3(ServerPlayerEntity player, ServerWorld world) {
+        if (Points.size() == 0) {
+            player.sendMessage(Text.literal("No points loaded."), false);
+            return TypedActionResult.success(player.getMainHandStack());
+        }
+        HitResult hit = player.raycast(RAY_RANGE, 1.0f, false);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            player.sendMessage(Text.literal("No block in look direction."), false);
+            return TypedActionResult.success(player.getMainHandStack());
+        }
+        BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        int queued = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = pos.getX() + dx;
+                int z = pos.getZ() + dz;
+                Regrade.clearColumn(world, x, z);
+                RegradeQueue.enqueueColumn(world, x, z, player);
+                queued++;
+            }
+        }
+        player.sendMessage(Text.literal(
+                "Queued " + queued + " columns around " + pos.getX() + "," + pos.getZ()
+                        + " (" + RegradeQueue.size() + " in queue)."), false);
+        return TypedActionResult.success(player.getMainHandStack());
+    }
     private static TypedActionResult regradeChunk(ServerPlayerEntity player, ServerWorld world) {
         if (Points.size() == 0) {
             player.sendMessage(Text.literal("No points loaded."), false);

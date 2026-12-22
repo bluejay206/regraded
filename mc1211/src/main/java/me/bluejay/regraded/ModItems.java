@@ -12,6 +12,8 @@ import net.minecraft.util.Identifier;
  */
 public final class ModItems {
 
+    public static final Item REGRADE_TOOL_3X3 = register("regrade_tool_3x3",
+            new Item(new Item.Settings().maxCount(1)));
     public static final Item REGRADE_TOOL = register("regrade_tool",
             new Item(new Item.Settings().maxCount(1)));
 

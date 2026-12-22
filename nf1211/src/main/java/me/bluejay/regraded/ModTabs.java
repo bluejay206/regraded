@@ -19,6 +19,7 @@ public final class ModTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.HUB.get());
                         output.accept(ModItems.REGRADE_TOOL.get());
+                        output.accept(ModItems.REGRADE_TOOL_3X3.get());
                         output.accept(ModItems.REGRADE_CHUNK.get());
                         output.accept(ModItems.REGRADE_AREA.get());
                         output.accept(ModItems.REGRADE_SURFACE.get());
