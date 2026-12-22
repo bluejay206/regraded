@@ -25,7 +25,8 @@ public final class KeyCommands {
     public static KeyBinding TOGGLE_MARKERS;
     public static KeyBinding ADD_NODE_PLAYER;
 
-    private static boolean ctrlZWasDown;
+    private static boolean ctrlWasDown;
+    private static boolean zWasDown;
 
     private KeyCommands() {}
 

@@ -46,7 +46,8 @@ public final class KeyCommands {
             CATEGORY
     );
 
-    private static boolean ctrlZWasDown;
+    private static boolean ctrlWasDown;
+    private static boolean zWasDown;
 
     private KeyCommands() {}
 

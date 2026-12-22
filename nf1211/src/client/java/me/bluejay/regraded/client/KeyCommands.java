@@ -42,7 +42,8 @@ public final class KeyCommands {
             "key.categories.regraded"
     );
 
-    private static boolean ctrlZWasDown;
+    private static boolean ctrlWasDown;
+    private static boolean zWasDown;
 
     private KeyCommands() {}
 
