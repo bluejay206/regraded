@@ -110,6 +110,8 @@ public final class RgCommands {
         }
         ServerWorld world = source.getWorld();
         BlockPos pos = BlockPos.ofFloored(source.getPosition());
+        Regrade.clearColumn(world, pos.getX(), pos.getZ());
+        Regrade.clearColumn(world, pos.getX(), pos.getZ());
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), source.getPlayer());
         source.sendFeedback(() -> Text.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return 1;

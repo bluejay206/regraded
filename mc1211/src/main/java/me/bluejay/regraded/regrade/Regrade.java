@@ -299,6 +299,26 @@ public final class Regrade {
         return CHISELED.equals(id) || LITTLETILES_NS.equals(id.getNamespace());
     }
 
+
+    /**
+     * Clear every chiseled/LittleTiles block in the column at (x, z).
+     * Returns the number of blocks cleared.
+     */
+    public static int clearColumn(ServerWorld world, int x, int z) {
+        BlockState air = Blocks.AIR.getDefaultState();
+        int minY = world.getBottomY();
+        int maxY = world.getTopY();
+        int cleared = 0;
+        for (int y = minY; y < maxY; y++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            if (isChiseled(world.getBlockState(pos))) {
+                world.setBlockState(pos, air, 3);
+                cleared++;
+            }
+        }
+        return cleared;
+    }
+
     public static int block(ServerWorld world, BlockPos origin) {
         resetStats();
         return column(world, origin.getX(), origin.getZ());

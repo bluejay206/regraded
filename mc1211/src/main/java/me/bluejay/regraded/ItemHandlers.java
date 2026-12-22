@@ -69,6 +69,7 @@ public final class ItemHandlers {
             return TypedActionResult.success(player.getMainHandStack());
         }
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
+        Regrade.clearColumn(world, pos.getX(), pos.getZ());
         RegradeQueue.enqueueColumn(world, pos.getX(), pos.getZ(), player);
         player.sendMessage(Text.literal("Queued column at " + pos.getX() + "," + pos.getZ() + " (" + RegradeQueue.size() + " in queue)."), false);
         return TypedActionResult.success(player.getMainHandStack());
