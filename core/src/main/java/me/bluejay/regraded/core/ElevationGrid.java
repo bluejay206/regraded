@@ -33,6 +33,11 @@ public final class ElevationGrid {
     private final int height;
     private final float[] data;
 
+    public static ElevationGrid from(double originEasting, double originNorthing, double cellSize,
+                                   int width, int height, float[] data) {
+        return new ElevationGrid(originEasting, originNorthing, cellSize, width, height, data);
+    }
+
     private ElevationGrid(double originEasting, double originNorthing, double cellSize,
                           int width, int height, float[] data) {
         this.originEasting = originEasting;

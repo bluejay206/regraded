@@ -32,4 +32,17 @@ public final class RgSettings {
     public static boolean verbose() { return verbose; }
     public static void setVerbose(boolean value) { verbose = value; }
     public static void toggleVerbose() { verbose = !verbose; }
+
+    public enum BakeMethod { AUTO, CUDA, SHADER }
+
+    /** Preferred bake backend. AUTO uses CUDA when the runtime is present, else shader. */
+    private static BakeMethod bakeMethod = BakeMethod.AUTO;
+
+    public static BakeMethod bakeMethod() { return bakeMethod; }
+    public static void setBakeMethod(BakeMethod value) { bakeMethod = value == null ? BakeMethod.AUTO : value; }
+    public static void cycleBakeMethod() {
+        BakeMethod[] v = BakeMethod.values();
+        bakeMethod = v[(bakeMethod.ordinal() + 1) % v.length];
+    }
 }
+
