@@ -34,7 +34,7 @@ struct GridHeader {
     int32_t height;
 };
 
-static const int MAX_SIDE = 16384;
+static const int MAX_SIDE = 8192;
 static const float EMPTY = std::numeric_limits<float>::quiet_NaN();
 
 static int cellOf(double v, double cell) {
@@ -174,7 +174,7 @@ static bool isNumber(const std::string &s) {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        std::cerr << "Usage: regraded-bake <a.csv> [b.csv ...] <out.elev.bin> [cellSize]\n";
+        std::cerr << "Usage: regraded-bake <a.csv> [b.csv ...] <out.elev.bin> [cellSize] [-OverrideLimit]\n";
         return 1;
     }
 
@@ -194,14 +194,24 @@ int main(int argc, char **argv) {
     }
     std::string outPath = argv[last];
 
-    std::vector<Point> points;
+    bool overrideLimit = false;
+    std::vector<const char *> csvs;
     for (int i = 1; i < last; i++) {
-        int n = loadCsv(argv[i], points);
+        if (std::string(argv[i]) == "-OverrideLimit") {
+            overrideLimit = true;
+            continue;
+        }
+        csvs.push_back(argv[i]);
+    }
+
+    std::vector<Point> points;
+    for (const char *path : csvs) {
+        int n = loadCsv(path, points);
         if (n < 0) {
-            std::cerr << "Failed to open " << argv[i] << "\n";
+            std::cerr << "Failed to open " << path << "\n";
             return 1;
         }
-        std::cout << "Loaded " << n << " points from " << argv[i] << "\n";
+        std::cout << "Loaded " << n << " points from " << path << "\n";
     }
     if (points.empty()) {
         std::cerr << "No points loaded\n";
@@ -229,13 +239,17 @@ int main(int argc, char **argv) {
     if (width < 2) width = 2;
     if (height < 2) height = 2;
 
-    if (width > MAX_SIDE || height > MAX_SIDE) {
+    if (!overrideLimit && (width > MAX_SIDE || height > MAX_SIDE)) {
         double need = std::max((maxE - minE) / MAX_SIDE, (maxN - minN) / MAX_SIDE);
         std::cerr << "Grid " << width << " x " << height
                   << " is too large (max " << MAX_SIDE << " on a side).\n";
         std::cerr << "Re-run with a larger cell size, for example "
-                  << std::ceil(need) << "\n";
+                  << std::ceil(need) << ", or pass -OverrideLimit.\n";
         return 1;
+    }
+    if (overrideLimit && (width > MAX_SIDE || height > MAX_SIDE)) {
+        std::cout << "OverrideLimit: allowing " << width << " x " << height
+                  << " (normal max " << MAX_SIDE << ")\n";
     }
     std::cout << "Grid " << width << " x " << height << " @ " << cell << "\n";
 
