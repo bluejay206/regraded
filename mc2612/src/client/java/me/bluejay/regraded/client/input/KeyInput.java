@@ -1,18 +1,18 @@
 package me.bluejay.regraded.client.input;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
+import net.minecraft.client.Minecraft;
 
-/** Modifier checks through InputUtil, never raw key codes in the tick path. */
+/** Modifier checks through InputConstants. 26.1.2 isKeyDown takes the Window. */
 public final class KeyInput {
     private KeyInput() {}
 
     public static boolean isCtrlOrCmdDown() {
-        long handle = MinecraftClient.getInstance().getWindow().getHandle();
-        return InputUtil.isKeyPressed(handle, GLFW.GLFW_KEY_LEFT_CONTROL)
-                || InputUtil.isKeyPressed(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)
-                || InputUtil.isKeyPressed(handle, GLFW.GLFW_KEY_LEFT_SUPER)
-                || InputUtil.isKeyPressed(handle, GLFW.GLFW_KEY_RIGHT_SUPER);
+        Window w = Minecraft.getInstance().getWindow();
+        return InputConstants.isKeyDown(w, InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(w, InputConstants.KEY_RCONTROL)
+                || InputConstants.isKeyDown(w, InputConstants.KEY_LSUPER)
+                || InputConstants.isKeyDown(w, InputConstants.KEY_RSUPER);
     }
 }
