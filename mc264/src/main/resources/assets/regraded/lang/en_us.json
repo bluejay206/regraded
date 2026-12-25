@@ -1,0 +1,17 @@
+{
+  "item.regraded.regrade_tool": "Regrade Tool",
+  "item.regraded.regrade_tool_3x3": "Regrade Tool 3x3",
+  "item.regraded.regrade_chunk": "Regrade Chunk",
+  "item.regraded.regrade_area": "Regrade 3x3",
+  "item.regraded.regrade_surface": "Regrade Single Surface",
+  "item.regraded.regrade_chunk_surfaces": "Regrade Chunk Surfaces",
+  "item.regraded.remove_tool": "Remove Block",
+  "item.regraded.remove_chunk": "Remove Chunk",
+  "item.regraded.add_node": "Add Node",
+  "item.regraded.add_node_player": "Add Node (Player)",
+  "key.regraded.markers": "Toggle Markers",
+  "key.regraded.add_node_player": "Add Node at Player",
+  "item.regraded.delete_node": "Delete Node",
+  "item.regraded.hub": "ReGraded Hub",
+  "itemGroup.regraded.main": "ReGraded"
+}

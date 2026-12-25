@@ -5,6 +5,8 @@
 #   .\prepareBuild.ps1 -2612            # build mc2612
 #   .\prepareBuild.ps1 -nf1211          # build nf1211
 #   .\prepareBuild.ps1 -nf2612          # build nf2612
+#   .\prepareBuild.ps1 -264            # build mc264
+#   .\prepareBuild.ps1 -nf264          # build nf264
 #   .\prepareBuild.ps1 -all             # build all four, no launch
 #   .\prepareBuild.ps1 -nf1211 -norun   # build only
 #   .\prepareBuild.ps1 -clear           # wipe build dirs first
@@ -16,7 +18,9 @@ param(
     [switch]$1211,
     [switch]$2612,
     [switch]$nf1211,
-    [switch]$nf2612
+    [switch]$nf2612,
+    [switch]$264,
+    [switch]$nf264
 )
 
 $ErrorActionPreference = "Continue"
@@ -30,6 +34,8 @@ if ($1211)    { $Target = "mc1211" }
 if ($2612)    { $Target = "mc2612" }
 if ($nf1211)  { $Target = "nf1211" }
 if ($nf2612)  { $Target = "nf2612" }
+if ($264)     { $Target = "mc264" }
+if ($nf264)   { $Target = "nf264" }
 $BuildAll = $all.IsPresent
 if ($BuildAll) { $norun = $true }
 
@@ -69,7 +75,7 @@ Write-Host "Target ZIP: $ZipFile"
 if ($clear) {
     Write-Host "Clearing .gradle and build folders..."
     Get-Process -Name java -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    @(".gradle","build","mc1211\build","mc2612\build","nf1211\build","nf2612\build","core\build") | ForEach-Object {
+    @(".gradle","build","mc1211\build","mc2612\build","nf1211\build","nf2612\build","mc264\build","nf264\build","core\build") | ForEach-Object {
         if (Test-Path $_) { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
     }
 }
@@ -83,6 +89,8 @@ $Results = @{
     mc2612 = "skip"
     nf1211 = "skip"
     nf2612 = "skip"
+    mc264 = "skip"
+    nf264 = "skip"
 }
 
 function Build-Target {
@@ -108,6 +116,8 @@ if ($BuildAll) {
     Build-Target "mc2612" | Out-Null
     Build-Target "nf1211" | Out-Null
     Build-Target "nf2612" | Out-Null
+    Build-Target "mc264" | Out-Null
+    Build-Target "nf264" | Out-Null
 } else {
     $ok = Build-Target $Target
     if (-not $norun -and $ok) {

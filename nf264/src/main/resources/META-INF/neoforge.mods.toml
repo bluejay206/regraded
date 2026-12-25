@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="regraded"
+version="${version}"
+displayName="ReGraded"
+description='''Chunk-level terrain regrading from survey data using TIN surfaces at bit resolution (26.4, NeoForge).'''
+authors="Bluejay"
+
+[[dependencies.regraded]]
+modId="neoforge"
+type="required"
+versionRange="[26.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.regraded]]
+modId="minecraft"
+type="required"
+versionRange="[26.4,26.5)"
+ordering="NONE"
+side="BOTH"
+
