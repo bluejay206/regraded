@@ -7,7 +7,7 @@
 #   .\prepareBuild.ps1 -nf2612          # build nf2612
 #   .\prepareBuild.ps1 -264            # build mc264
 #   .\prepareBuild.ps1 -nf264          # build nf264
-#   .\prepareBuild.ps1 -all             # build all four, no launch
+#   .\prepareBuild.ps1 -all             # build all six, no launch
 #   .\prepareBuild.ps1 -nf1211 -norun   # build only
 #   .\prepareBuild.ps1 -clear           # wipe build dirs first
 
@@ -69,7 +69,7 @@ $ZipFile = "RG_src_${StampShort}_b${BuildNumStr}.zip"
 Write-Host "Timestamp: $Timestamp"
 Write-Host "Build number: $BuildNumStr"
 Write-Host "Target: $Target"
-if ($BuildAll) { Write-Host "Mode: -all (mc1211 + mc2612 + nf1211 + nf2612, no launch)" }
+if ($BuildAll) { Write-Host "Mode: -all (mc1211 + mc2612 + nf1211 + nf2612 + mc264 + nf264, no launch)" }
 Write-Host "Target ZIP: $ZipFile"
 
 if ($clear) {
@@ -130,9 +130,9 @@ if ($BuildAll) {
 # CSV status
 $CsvFile = "Build_Status.csv"
 if (-not (Test-Path $CsvFile)) {
-    "timestamp,build_number,overall,mc1211,mc2612,nf1211,nf2612,zip_filename,git_short_hash" | Set-Content $CsvFile
+    "timestamp,build_number,overall,mc1211,mc2612,nf1211,nf2612,mc264,nf264,zip_filename,git_short_hash" | Set-Content $CsvFile
 }
-"$Timestamp,$BuildNumStr,$Overall,$($Results.mc1211),$($Results.mc2612),$($Results.nf1211),$($Results.nf2612),$ZipFile,$GitHash" | Add-Content $CsvFile
+"$Timestamp,$BuildNumStr,$Overall,$($Results.mc1211),$($Results.mc2612),$($Results.nf1211),$($Results.nf2612),$($Results.mc264),$($Results.nf264),$ZipFile,$GitHash" | Add-Content $CsvFile
 
 # Stage and zip
 Write-Host ""

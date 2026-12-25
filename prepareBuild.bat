@@ -18,6 +18,8 @@ for %%a in (%*) do (
     if /i "%%a" == "-2612" set TARGET=mc2612
     if /i "%%a" == "-nf1211" set TARGET=nf1211
     if /i "%%a" == "-nf2612" set TARGET=nf2612
+    if /i "%%a" == "-264" set TARGET=mc264
+    if /i "%%a" == "-nf264" set TARGET=nf264
     if /i "%%a" == "-all" (
         set BUILD_ALL=1
         set NORUN=1
@@ -56,7 +58,7 @@ set "ZIPFILE=RG_src_%dt:~2,6%_%dt:~8,4%_b%BUILD_NUM%.zip"
 echo Timestamp: %TIMESTAMP%
 echo Build number: %BUILD_NUM%
 echo Target: %TARGET%
-if %BUILD_ALL%==1 echo Mode: -all (mc1211 + mc2612 + nf1211 + nf2612, no launch)
+if %BUILD_ALL%==1 echo Mode: -all (mc1211 + mc2612 + nf1211 + nf2612 + mc264 + nf264, no launch)
 echo Target ZIP: %ZIPFILE%
 
 if %CLEAR%==1 (
@@ -68,6 +70,8 @@ if %CLEAR%==1 (
     if exist mc2612\build rd /s /q mc2612\build 2>nul
     if exist nf1211\build rd /s /q nf1211\build 2>nul
     if exist nf2612\build rd /s /q nf2612\build 2>nul
+    if exist mc264\build rd /s /q mc264\build 2>nul
+    if exist nf264\build rd /s /q nf264\build 2>nul
     if exist core\build rd /s /q core\build 2>nul
 )
 
@@ -79,14 +83,22 @@ set RESULT_MC1211=skip
 set RESULT_MC2612=skip
 set RESULT_NF1211=skip
 set RESULT_NF2612=skip
+set RESULT_MC264=skip
+set RESULT_NF264=skip
 
 if %BUILD_ALL%==1 (
     call :build_target mc1211 RESULT_MC1211
     call :build_target mc2612 RESULT_MC2612
     call :build_target nf1211 RESULT_NF1211
     call :build_target nf2612 RESULT_NF2612
+    call :build_target mc264 RESULT_MC264
+    call :build_target nf264 RESULT_NF264
 ) else (
-    if /i "%TARGET%"=="mc2612" (
+    if /i "%TARGET%"=="mc264" (
+        call :build_target mc264 RESULT_MC264
+    ) else if /i "%TARGET%"=="nf264" (
+        call :build_target nf264 RESULT_NF264
+    ) else if /i "%TARGET%"=="mc2612" (
         call :build_target mc2612 RESULT_MC2612
     ) else if /i "%TARGET%"=="nf1211" (
         call :build_target nf1211 RESULT_NF1211
@@ -120,9 +132,9 @@ if %BUILD_ALL%==1 (
 
 set CSVFILE=Build_Status.csv
 if not exist %CSVFILE% (
-    echo timestamp,build_number,overall,mc1211,mc2612,nf1211,nf2612,zip_filename,git_short_hash > %CSVFILE%
+    echo timestamp,build_number,overall,mc1211,mc2612,nf1211,nf2612,mc264,nf264,zip_filename,git_short_hash > %CSVFILE%
 )
-echo %TIMESTAMP%,%BUILD_NUM%,%OVERALL%,%RESULT_MC1211%,%RESULT_MC2612%,%RESULT_NF1211%,%RESULT_NF2612%,%ZIPFILE%,%GIT_HASH% >> %CSVFILE%
+echo %TIMESTAMP%,%BUILD_NUM%,%OVERALL%,%RESULT_MC1211%,%RESULT_MC2612%,%RESULT_NF1211%,%RESULT_NF2612%,%RESULT_MC264%,%RESULT_NF264%,%ZIPFILE%,%GIT_HASH% >> %CSVFILE%
 
 echo.
 echo Creating zip: %ZIPFILE%
@@ -172,7 +184,7 @@ if exist run_output.log del run_output.log
 taskkill /f /im java.exe 2>nul
 
 echo.
-echo Build #%BUILD_NUM% overall=%OVERALL%  mc1211=%RESULT_MC1211%  mc2612=%RESULT_MC2612%  nf1211=%RESULT_NF1211%  nf2612=%RESULT_NF2612%
+echo Build #%BUILD_NUM% overall=%OVERALL%  mc1211=%RESULT_MC1211%  mc2612=%RESULT_MC2612%  nf1211=%RESULT_NF1211%  nf2612=%RESULT_NF2612%  mc264=%RESULT_MC264%  nf264=%RESULT_NF264%
 echo Previous logs archived to old_logs\
 echo Previous source zips archived to old_builds\
 goto :eof
