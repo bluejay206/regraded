@@ -1,5 +1,7 @@
 package me.bluejay.regraded.regrade;
 
+import me.bluejay.regraded.RgSettings;
+
 import me.bluejay.regraded.bits.BitApplicator;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.core.Points;
@@ -48,7 +50,7 @@ import java.util.Set;
  * world X = easting, world Z = -northing.
  */
 public final class Regrade {
-    private static final int BITS = 16;
+    // Resolution comes from RgSettings.bits() so 2/4/8/16 are selectable.
     private static final int CUT_ABOVE = 8;
     private static final Identifier CHISELED = Identifier.of("chiselsandbits", "chiseled");
     private static final String LITTLETILES_NS = "littletiles";
@@ -112,14 +114,14 @@ public final class Regrade {
         double e01 = TinSurface.elevationAt(pts, x, -(z + 1));
         double e11 = TinSurface.elevationAt(pts, x + 1, -(z + 1));
 
-        int[][] localYMap = new int[BITS][BITS];
-        int[][] localBitMap = new int[BITS][BITS];
-        boolean[][] valid = new boolean[BITS][BITS];
-        boolean[][] outside = new boolean[BITS][BITS];
-        for (int bx = 0; bx < BITS; bx++) {
-            for (int bz = 0; bz < BITS; bz++) {
-                double fx = (bx + 0.5) / BITS;
-                double fz = (bz + 0.5) / BITS;
+        int[][] localYMap = new int[RgSettings.bits()][RgSettings.bits()];
+        int[][] localBitMap = new int[RgSettings.bits()][RgSettings.bits()];
+        boolean[][] valid = new boolean[RgSettings.bits()][RgSettings.bits()];
+        boolean[][] outside = new boolean[RgSettings.bits()][RgSettings.bits()];
+        for (int bx = 0; bx < RgSettings.bits(); bx++) {
+            for (int bz = 0; bz < RgSettings.bits(); bz++) {
+                double fx = (bx + 0.5) / RgSettings.bits();
+                double fz = (bz + 0.5) / RgSettings.bits();
                 double easting = x + fx;
                 double northing = -(z + fz);
                 if (clip != null && !clip.contains(easting, northing)) {
@@ -129,9 +131,9 @@ public final class Regrade {
                 double localElev = bilinear(e00, e10, e01, e11, fx, fz);
                 if (Double.isNaN(localElev)) continue;
                 int localY = (int) Math.floor(localElev);
-                int localBit = (int) Math.floor((localElev - localY) * BITS);
+                int localBit = (int) Math.floor((localElev - localY) * RgSettings.bits());
                 if (localBit < 0) localBit = 0;
-                if (localBit >= BITS) localBit = BITS - 1;
+                if (localBit >= RgSettings.bits()) localBit = RgSettings.bits() - 1;
                 localYMap[bx][bz] = localY;
                 localBitMap[bx][bz] = localBit;
                 valid[bx][bz] = true;
@@ -148,10 +150,10 @@ public final class Regrade {
         try {
             app.setBit(world, surface, 0, 0, 0, mat);
 
-            for (int bx = 0; bx < BITS; bx++) {
-                for (int bz = 0; bz < BITS; bz++) {
+            for (int bx = 0; bx < RgSettings.bits(); bx++) {
+                for (int bz = 0; bz < RgSettings.bits(); bz++) {
                     if (outside[bx][bz]) {
-                        for (int by = 0; by < BITS; by++) {
+                        for (int by = 0; by < RgSettings.bits(); by++) {
                             if (app.clearBit(world, surface, bx, by, bz)) {
                                 lastClearedBits++;
                                 written++;
@@ -163,13 +165,13 @@ public final class Regrade {
                     int localY = localYMap[bx][bz];
                     int localBit = localBitMap[bx][bz];
 
-                    int fillTo = localY > surfaceY ? BITS - 1
+                    int fillTo = localY > surfaceY ? RgSettings.bits() - 1
                             : localY == surfaceY ? localBit
                             : -1;
                     for (int by = 0; by <= fillTo; by++) {
                         if (app.setBit(world, surface, bx, by, bz, mat)) written++;
                     }
-                    for (int by = fillTo + 1; by < BITS; by++) {
+                    for (int by = fillTo + 1; by < RgSettings.bits(); by++) {
                         if (app.clearBit(world, surface, bx, by, bz)) {
                             lastClearedBits++;
                             written++;

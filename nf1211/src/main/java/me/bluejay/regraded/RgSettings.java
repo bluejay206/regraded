@@ -44,5 +44,20 @@ public final class RgSettings {
         BakeMethod[] v = BakeMethod.values();
         bakeMethod = v[(bakeMethod.ordinal() + 1) % v.length];
     }
-}
 
+    public enum BitResolution { R2(2), R4(4), R8(8), R16(16);
+        public final int bits;
+        BitResolution(int bits) { this.bits = bits; }
+    }
+
+    /** Bits per block edge. 16 is the C&B/LittleTiles default; coarser is faster. */
+    private static BitResolution bitResolution = BitResolution.R16;
+
+    public static BitResolution bitResolution() { return bitResolution; }
+    public static int bits() { return bitResolution.bits; }
+    public static void setBitResolution(BitResolution value) { bitResolution = value == null ? BitResolution.R16 : value; }
+    public static void cycleBitResolution() {
+        BitResolution[] v = BitResolution.values();
+        bitResolution = v[(bitResolution.ordinal() + 1) % v.length];
+    }
+}

@@ -43,6 +43,11 @@ public final class ConfigScreen extends Screen {
         return Component.literal("Add node on shot (V): " + (RgSettings.addNodeOnShot() ? "ON" : "OFF"));
     }
 
+
+    private static Component resolutionLabel() {
+        return Component.literal("Bit resolution: " + RgSettings.bits() + "³");
+    }
+
     private static Component snapLabel() {
         return Component.literal("Snap node to block: " + (RgSettings.snapToBlock() ? "ON" : "OFF"));
     }

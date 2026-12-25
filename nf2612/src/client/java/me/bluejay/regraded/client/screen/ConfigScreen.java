@@ -42,8 +42,16 @@ public final class ConfigScreen extends Screen {
                 .bounds(x, y + 50, 200, 20)
                 .build());
 
+
+        this.addRenderableWidget(Button.builder(resolutionLabel(), b -> {
+                    RgSettings.cycleBitResolution();
+                    b.setMessage(resolutionLabel());
+                })
+                .bounds(x, y + 75, 200, 20)
+                .build());
+
         this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
-                .bounds(x, y + 80, 200, 20)
+                .bounds(x, y + 105, 200, 20)
                 .build());
     }
 
@@ -56,6 +64,11 @@ public final class ConfigScreen extends Screen {
         String sel = RgSettings.bakeMethod().name();
         String eff = "AUTO".equals(sel) ? " (CUDA if present)" : "";
         return Component.literal("Bake method: " + sel + eff);
+    }
+
+
+    private static Component resolutionLabel() {
+        return Component.literal("Bit resolution: " + RgSettings.bits() + "³");
     }
 
     private static Component snapLabel() {
