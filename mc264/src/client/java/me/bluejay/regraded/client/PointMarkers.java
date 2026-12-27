@@ -1,23 +1,28 @@
 package me.bluejay.regraded.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 /**
- * Point markers for 26.4. Particles are the stable path.
- * Line geometry through submitCustomGeometry needs a padded vertex
- * format that the current lines() type rejects.
+ * Point markers for 26.4. Lines require the full LINES vertex format:
+ * position, color, normal, and line width (the padding float).
  */
 public final class PointMarkers {
 
     private static boolean visible;
     private static int highlightIndex = -1;
+    private static final float LINE_WIDTH = 2.0f;
 
     private PointMarkers() {}
 
@@ -37,7 +42,7 @@ public final class PointMarkers {
     }
 
     public static void registerRender() {
-        // Particles are spawned from tick.
+        LevelRenderEvents.BEFORE_GIZMOS.register(PointMarkers::render);
     }
 
     public static int raycast(Vec3 origin, Vec3 direction, double maxRange) {
@@ -80,21 +85,63 @@ public final class PointMarkers {
         return tmin >= 0 ? tmin : tmax;
     }
 
-    public static void tick(Minecraft client) {
-        if (client.level == null || client.player == null) return;
+    private static void render(LevelSubmitContext context) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return;
         List<SurveyPoint> points = Points.list().points();
+        boolean hasHighlight = highlightIndex >= 0 && highlightIndex < points.size();
+        if (!visible && !hasHighlight) return;
+        if (points.isEmpty()) return;
+
         Vec3 cam = client.player.getEyePosition();
-        if (visible) {
-            for (SurveyPoint p : points) {
-                double x = p.easting(), y = p.elevation(), z = -p.northing();
-                if (cam.distanceToSqr(x, y, z) > 128 * 128) continue;
-                client.level.addParticle(new DustParticleOptions(0xFF4488FF, 1.2f), x, y, z, 0, 0, 0);
+        SubmitNodeCollector collector = context.submitNodeCollector();
+        PoseStack pose = context.poseStack();
+
+        collector.submitCustomGeometry(pose, RenderTypes.lines(), (p, lines) -> {
+            if (visible) {
+                for (SurveyPoint pt : points) {
+                    double x = pt.easting();
+                    double y = pt.elevation();
+                    double z = -pt.northing();
+                    if (cam.distanceToSqr(x, y, z) > 256 * 256) continue;
+                    stake(p, lines, cam, x, y, z, 1.0f, 1.0f, 1.0f);
+                }
             }
-        }
-        if (highlightIndex >= 0 && highlightIndex < points.size()) {
-            SurveyPoint h = points.get(highlightIndex);
-            client.level.addParticle(new DustParticleOptions(0xFFFFD900, 1.5f),
-                    h.easting(), h.elevation(), -h.northing(), 0, 0, 0);
-        }
+            if (hasHighlight) {
+                SurveyPoint h = points.get(highlightIndex);
+                stake(p, lines, cam, h.easting(), h.elevation(), -h.northing(), 1.0f, 0.85f, 0.2f);
+            }
+        });
+    }
+
+    private static void stake(PoseStack.Pose pose, VertexConsumer lines, Vec3 cam,
+                              double x, double y, double z, float r, float g, float b) {
+        float cx = (float) cam.x, cy = (float) cam.y, cz = (float) cam.z;
+        float x0 = (float) (x - cx);
+        float y0 = (float) (y - cy);
+        float z0 = (float) (z - cz);
+        // Vertical stake
+        line(pose, lines, x0, y0 - 0.5f, z0, x0, y0, z0, r, g, b);
+        // Top cross
+        line(pose, lines, x0 - 0.1f, y0, z0, x0 + 0.1f, y0, z0, r, g, b);
+        line(pose, lines, x0, y0, z0 - 0.1f, x0, y0, z0 + 0.1f, r, g, b);
+    }
+
+    private static void line(PoseStack.Pose pose, VertexConsumer lines,
+                             float x0, float y0, float z0,
+                             float x1, float y1, float z1,
+                             float r, float g, float b) {
+        lines.addVertex(pose, x0, y0, z0)
+             .setColor(r, g, b, 1.0f)
+             .setNormal(pose, 0, 1, 0)
+             .setLineWidth(LINE_WIDTH);
+        lines.addVertex(pose, x1, y1, z1)
+             .setColor(r, g, b, 1.0f)
+             .setNormal(pose, 0, 1, 0)
+             .setLineWidth(LINE_WIDTH);
+    }
+
+    public static void tick(Minecraft client) {
+        // Line markers are drawn in the render callback.
     }
 }

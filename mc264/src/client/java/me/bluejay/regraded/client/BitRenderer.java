@@ -102,8 +102,8 @@ public final class BitRenderer {
                             float x1, float y1, float z1,
                             float x2, float y2, float z2,
                             float r, float g, float b) {
-        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f).setNormal(pose, 0, 1, 0);
-        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f).setNormal(pose, 0, 1, 0);
-        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f).setNormal(pose, 0, 1, 0);
+        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f);
+        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f);
+        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f);
     }
 }
