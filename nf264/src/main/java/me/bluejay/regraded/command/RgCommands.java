@@ -1,6 +1,6 @@
 package me.bluejay.regraded.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.core.Points;
@@ -33,8 +33,8 @@ public final class RgCommands {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
                 event.getDispatcher().register(Commands.literal("rg")
                         .then(Commands.literal("import")
-                                .then(Commands.argument("path", StringArgumentType.greedyString())
-                                        .executes(ctx -> importCsv(ctx.getSource(), StringArgumentType.getString(ctx, "path")))))
+                                .then(Commands.argument("path", StringArgument.greedyString())
+                                        .executes(ctx -> importCsv(ctx.getSource(), StringArgument.getString(ctx, "path")))))
                         .then(Commands.literal("regrade")
                                 .then(Commands.literal("block")
                                         .executes(ctx -> regradeBlock(ctx.getSource()))
