@@ -46,17 +46,9 @@ public final class KeyCommands {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.getWindow() == null) return;
-
-        while (TOGGLE_MARKERS.consumeClick()) {
-            // Ctrl-Z / Cmd-Z only, so plain Z stays LevelHeaded's.
-            // The key itself is rebindable; the Ctrl guard is the convention.
-            if (KeyInput.isCtrlOrCmdDown()) {
-                PointMarkers.toggle();
-            }
-        }
-if (TOGGLE_MARKERS != null) {
-                while (TOGGLE_MARKERS.consumeClick()) {
+            if (client.player == null) return;
+            while (TOGGLE_MARKERS.consumeClick()) {
+                if (KeyInput.isCtrlOrCmdDown()) {
                     PointMarkers.toggle();
                 }
             }
