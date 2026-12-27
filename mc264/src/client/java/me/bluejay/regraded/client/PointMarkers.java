@@ -133,10 +133,10 @@ public final class PointMarkers {
         float x0 = (float) (x - cx);
         float y0 = (float) (y - cy);
         float z0 = (float) (z - cz);
-        // 0.1 box. The survey point sits at the top center, where the whiskers meet.
+        // 0.5 box. The survey point sits at the top center, where the whiskers meet.
         float half = 0.05f;
         float top = y0;
-        float bot = y0 - 0.1f;
+        float bot = y0 - 0.5f;
         // Bottom face
         line(pose, lines, x0 - half, bot, z0 - half, x0 + half, bot, z0 - half, 1, 1, 1);
         line(pose, lines, x0 + half, bot, z0 - half, x0 + half, bot, z0 + half, 1, 1, 1);
