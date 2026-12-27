@@ -3,6 +3,8 @@ package me.bluejay.regraded.regrade;
 import me.bluejay.regraded.RgSettings;
 
 import me.bluejay.regraded.bits.BitApplicator;
+import me.bluejay.regraded.core.BitColumns;
+import me.bluejay.regraded.core.BitGrid;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
@@ -181,6 +183,25 @@ public final class Regrade {
             }
         } finally {
             app.endBatch();
+        }
+
+        // Standalone path: write the same fill into BitColumns so the mesh is visible
+        // without an external applicator.
+        BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, RgSettings.bits());
+        int matId = mat == null ? 0xFF888888 : mat.hashCode() & 0xFFFFFF;
+        for (int bx = 0; bx < RgSettings.bits(); bx++) {
+            for (int bz = 0; bz < RgSettings.bits(); bz++) {
+                if (outside[bx][bz] || !valid[bx][bz]) {
+                    for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
+                    continue;
+                }
+                int localY = localYMap[bx][bz];
+                int localBit = localBitMap[bx][bz];
+                int fillTo = localY > surfaceY ? RgSettings.bits() - 1
+                        : localY == surfaceY ? localBit : -1;
+                for (int by = 0; by <= fillTo; by++) grid.set(bx, by, bz, matId);
+                for (int by = fillTo + 1; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
+            }
         }
 
         if (needsAbove) {

@@ -12,6 +12,7 @@ public final class BitGrid {
     public final int resolution;
     public final int size;
     private final int[] material;
+    private java.util.List<Face> cachedFaces;
 
     public BitGrid(int resolution) {
         if (resolution != 2 && resolution != 4 && resolution != 8 && resolution != 16) {
@@ -28,6 +29,7 @@ public final class BitGrid {
 
     public void set(int x, int y, int z, int mat) {
         material[index(x, y, z)] = mat;
+        cachedFaces = null;
     }
 
     public void fill(int mat) {
@@ -60,6 +62,7 @@ public final class BitGrid {
      * and the material. The renderer turns these into quads.
      */
     public List<Face> faces() {
+        if (cachedFaces != null) return cachedFaces;
         List<Face> out = new ArrayList<>();
         float step = 1.0f / resolution;
         for (int y = 0; y < resolution; y++) {
@@ -84,6 +87,7 @@ public final class BitGrid {
                 }
             }
         }
+        cachedFaces = out;
         return out;
     }
 
