@@ -3,6 +3,8 @@ package me.bluejay.regraded;
 import me.bluejay.regraded.bits.BitApplicator;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.command.RgCommands;
+import java.io.IOException;
+import java.nio.file.Files;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.Identifier;
@@ -33,6 +35,11 @@ public class ReGradedMod implements ModInitializer {
         ModItems.register();
         ModTabs.register();
         ItemHandlers.register();
-        LOGGER.info("ReGraded (26.1.2) loaded.");
+        LOGGER.info("ReGraded (26.4) loaded.");
+        try {
+            Files.createDirectories(FabricLoader.getInstance().getGameDir().resolve("regraded"));
+        } catch (IOException e) {
+            LOGGER.warn("Could not create regraded folder", e);
+        }
     }
 }
