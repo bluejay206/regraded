@@ -87,6 +87,13 @@ public final class RgCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Verbose: " + (on ? "ON" : "OFF")), false);
                                     return 1;
                                 }))
+                        .then(Commands.literal("bitclear")
+                                .executes(ctx -> {
+                                    int n = BitColumns.size();
+                                    BitColumns.clear();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Cleared " + n + " bit columns."), false);
+                                    return 1;
+                                }))
                         .then(Commands.literal("bittest")
                                 .executes(ctx -> {
                                     var player = ctx.getSource().getPlayer();
