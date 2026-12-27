@@ -120,11 +120,19 @@ public final class PointMarkers {
         float x0 = (float) (x - cx);
         float y0 = (float) (y - cy);
         float z0 = (float) (z - cz);
-        // Vertical stake
-        line(pose, lines, x0, y0 - 0.5f, z0, x0, y0, z0, r, g, b);
-        // Top cross
-        line(pose, lines, x0 - 0.1f, y0, z0, x0 + 0.1f, y0, z0, r, g, b);
-        line(pose, lines, x0, y0, z0 - 0.1f, x0, y0, z0 + 0.1f, r, g, b);
+        // White column hanging down from the point. The coordinate sits at the top.
+        line(pose, lines, x0, y0 - 0.5f, z0, x0, y0, z0, 1.0f, 1.0f, 1.0f);
+        // Eight blue whiskers from the top, 0.25 long, 30 degrees off zenith.
+        float len = 0.25f;
+        float pitch = (float) Math.toRadians(30);
+        float horiz = len * (float) Math.sin(pitch);
+        float vert = len * (float) Math.cos(pitch);
+        for (int i = 0; i < 8; i++) {
+            float a = (float) (i * Math.PI / 4);
+            float dx = horiz * (float) Math.cos(a);
+            float dz = horiz * (float) Math.sin(a);
+            line(pose, lines, x0, y0, z0, x0 + dx, y0 + vert, z0 + dz, 0.3f, 0.6f, 1.0f);
+        }
     }
 
     private static void line(PoseStack.Pose pose, VertexConsumer lines,
