@@ -54,7 +54,7 @@ public final class ImportExportScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         super.extractRenderState(graphics);
         if (!status.isEmpty()) {
             graphics.text(this.font, status, this.width / 2 - 140, this.height - 48, 0xFFA0A0A0, false);
