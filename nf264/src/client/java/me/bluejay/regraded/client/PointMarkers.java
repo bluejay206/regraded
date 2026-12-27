@@ -103,7 +103,7 @@ public final class PointMarkers {
                 double z = -p.northing();
                 if (eye.distanceToSqr(x, y, z) > 256 * 256) continue;
                 client.level.addParticle(
-                        new DustParticleOptions(0xFFFFFFFF, 1.2f),
+                        new DustParticleOptions(0xFF4488FF, 1.2f),
                         true, true,
                         x, y, z, 0.0, 0.0, 0.0);
             }
