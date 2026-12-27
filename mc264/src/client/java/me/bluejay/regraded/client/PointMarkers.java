@@ -2,6 +2,7 @@ package me.bluejay.regraded.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import me.bluejay.regraded.core.Delaunay;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -105,6 +106,18 @@ public final class PointMarkers {
                     double z = -pt.northing();
                     if (cam.distanceToSqr(x, y, z) > 256 * 256) continue;
                     stake(p, lines, cam, x, y, z, 1.0f, 1.0f, 1.0f);
+                }
+                // TIN edges between nodes
+                if (points.size() >= 3) {
+                    Delaunay d = Delaunay.build(points);
+                    for (int[] e : d.edges()) {
+                        SurveyPoint a = points.get(e[0]);
+                        SurveyPoint b = points.get(e[1]);
+                        line(p, lines,
+                             (float)(a.easting() - cam.x), (float)(a.elevation() - cam.y), (float)(-a.northing() - cam.z),
+                             (float)(b.easting() - cam.x), (float)(b.elevation() - cam.y), (float)(-b.northing() - cam.z),
+                             1.0f, 1.0f, 1.0f);
+                    }
                 }
             }
             if (hasHighlight) {

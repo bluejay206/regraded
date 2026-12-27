@@ -1,6 +1,7 @@
 package me.bluejay.regraded.client.screen;
 
 import me.bluejay.regraded.JobStore;
+import me.bluejay.regraded.client.input.KeyInput;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -246,7 +247,7 @@ public final class PointsScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         boolean shift = (event.modifiers() & 1) != 0;
-        boolean ctrl = (event.modifiers() & 2) != 0;
+        boolean ctrl = KeyInput.isCtrlOrCmdDown();
         if (ctrl && key == KEY_A) {
             selectAll();
             return true;
