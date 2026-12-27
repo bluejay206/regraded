@@ -38,7 +38,7 @@ public final class BitRenderer {
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack pose = context.poseStack();
 
-        collector.submitCustomGeometry(pose, RenderTypes.lines(), (p, quads) -> {
+        collector.submitCustomGeometry(pose, RenderTypes.debugFilledBox(), (p, quads) -> {
             for (Map.Entry<Long, BitGrid> e : BitColumns.entries()) {
                 long key = e.getKey();
                 int bx = BitColumns.unpackX(key);
