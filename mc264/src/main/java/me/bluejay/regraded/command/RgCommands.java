@@ -3,6 +3,8 @@ package me.bluejay.regraded.command;
 import net.minecraft.commands.arguments.StringArgument;
 import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.JobStore;
+import me.bluejay.regraded.core.BitColumns;
+import me.bluejay.regraded.core.BitGrid;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.regrade.Regrade;
 import me.bluejay.regraded.regrade.RegradeQueue;
@@ -83,6 +85,17 @@ public final class RgCommands {
                                     RgSettings.toggleVerbose();
                                     boolean on = RgSettings.verbose();
                                     ctx.getSource().sendSuccess(() -> Component.literal("Verbose: " + (on ? "ON" : "OFF")), false);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("bittest")
+                                .executes(ctx -> {
+                                    var player = ctx.getSource().getPlayer();
+                                    if (player == null) return 0;
+                                    var pos = player.blockPosition();
+                                    var grid = BitColumns.getOrCreate(pos.getX(), pos.getY(), pos.getZ(), 16);
+                                    grid.clear();
+                                    grid.fillTo(8, 0xFF888888);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Bit test column at " + pos.toShortString()), false);
                                     return 1;
                                 }))
                         .then(Commands.literal("count")

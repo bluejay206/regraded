@@ -28,6 +28,7 @@ public class ReGradedClient implements ClientModInitializer {
     public void onInitializeClient() {
         LOGGER.info("ReGraded client initialized (26.1.2)");
         PointMarkers.registerRender();
+        BitRenderer.register();
         KeyCommands.register();
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
