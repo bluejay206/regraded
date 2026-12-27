@@ -65,7 +65,7 @@ public final class ReGradedClient {
 
         InteractionResult result = InteractionResult.PASS;
         if (stack.is(ModItems.HUB.get())) {
-            mc.execute(() -> mc.setScreen(new HubScreen()));
+            mc.execute(() -> mc.gui.setScreen(new HubScreen()));
             result = InteractionResult.SUCCESS;
         } else if (stack.is(ModItems.ADD_NODE.get())) {
             result = addNode(mc);

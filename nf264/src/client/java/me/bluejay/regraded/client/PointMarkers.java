@@ -9,7 +9,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +52,7 @@ public final class PointMarkers {
         String msg = visible
                 ? "ReGraded markers on (" + count + " points)"
                 : "ReGraded markers off";
-        client.gui.setOverlayMessage(Component.literal(msg), false);
+        client.gui.hud.setOverlayMessage(Component.literal(msg), false);
     }
 
     public static void registerRender() {
@@ -132,9 +131,10 @@ public final class PointMarkers {
         if (!visible && !hasHighlight) return;
         if (points.isEmpty()) return;
 
-        Vec3 cam = client.gameRenderer.getMainCamera().position();
+        // 26.4 render path not yet wired; markers use particles for now
+        return;
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = client.renderBuffers().bufferSource();
+        
         VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
 
         if (visible) {

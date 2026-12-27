@@ -58,7 +58,7 @@ public final class PointsScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Delete"), b -> deleteSelected())
                 .bounds(x + 76, y, 70, 20)
                 .build());
-        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
+        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.gui.setScreen(parent))
                 .bounds(x + 152, y, 70, 20)
                 .build());
     }
@@ -165,7 +165,7 @@ public final class PointsScreen extends Screen {
         double z = -p.northing();
         minecraft.player.connection.sendCommand(
                 String.format("tp @s %.4f %.4f %.4f", x, y, z));
-        minecraft.setScreen(null);
+        minecraft.gui.setScreen(null);
     }
 
     private void deleteSelected() {
@@ -281,8 +281,8 @@ public final class PointsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         List<SurveyPoint> list = visible();
         int x = listX();
         int rows = rowsThatFit();

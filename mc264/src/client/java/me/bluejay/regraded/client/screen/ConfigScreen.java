@@ -34,7 +34,7 @@ public final class ConfigScreen extends Screen {
                 .bounds(x, y + 25, 200, 20)
                 .build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
+        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.gui.setScreen(parent))
                 .bounds(x, y + 55, 200, 20)
                 .build());
     }

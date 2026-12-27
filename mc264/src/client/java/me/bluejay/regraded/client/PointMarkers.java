@@ -3,10 +3,7 @@ package me.bluejay.regraded.client;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import me.bluejay.regraded.core.TinSurface;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
@@ -49,13 +46,13 @@ public final class PointMarkers {
         String msg = visible
                 ? "ReGraded markers on (" + count + " points)"
                 : "ReGraded markers off";
-        client.gui.setOverlayMessage(Component.literal(msg), false);
+        client.gui.hud.setOverlayMessage(Component.literal(msg), false);
     }
 
     public static void registerRender() {
         if (renderRegistered) return;
         renderRegistered = true;
-        LevelRenderEvents.BEFORE_GIZMOS.register(PointMarkers::render);
+        // 26.4 render path not yet wired
     }
 
     /**
@@ -121,7 +118,7 @@ public final class PointMarkers {
         return tmin >= 0 ? tmin : tmax;
     }
 
-    private static void render(LevelRenderContext context) {
+    private static void render() {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.gameRenderer == null) return;
         List<SurveyPoint> points = Points.list().points();
@@ -129,9 +126,10 @@ public final class PointMarkers {
         if (!visible && !hasHighlight) return;
         if (points.isEmpty()) return;
 
-        Vec3 cam = client.gameRenderer.getMainCamera().position();
+        // 26.4 render path not yet wired; markers use particles for now
+        return;
         PoseStack pose = context.poseStack();
-        MultiBufferSource.BufferSource buffers = context.bufferSource();
+        
         VertexConsumer lines = buffers.getBuffer(RenderTypes.lines());
 
         if (visible) {

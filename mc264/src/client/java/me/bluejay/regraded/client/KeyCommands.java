@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Rebindable keys for ReGraded, matching LevelHeaded's key-per-action pattern.
@@ -35,14 +34,14 @@ public final class KeyCommands {
     public static void register() {
         TOGGLE_MARKERS = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.regraded.markers",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_Z,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_Z,
                 CATEGORY
         ));
         ADD_NODE_PLAYER = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.regraded.add_node_player",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_V,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_V,
                 CATEGORY
         ));
 

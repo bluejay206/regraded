@@ -1,18 +1,15 @@
 package me.bluejay.regraded.client.input;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
-import net.minecraft.client.Minecraft;
 
-/** Modifier checks through InputConstants. 26.1.2 isKeyDown takes the Window. */
+/** Modifier checks. 26.4 isKeyDown takes only the scancode. */
 public final class KeyInput {
     private KeyInput() {}
 
     public static boolean isCtrlOrCmdDown() {
-        Window w = Minecraft.getInstance().getWindow();
-        return InputConstants.isKeyDown(w, InputConstants.KEY_LCONTROL)
-                || InputConstants.isKeyDown(w, InputConstants.KEY_RCONTROL)
-                || InputConstants.isKeyDown(w, InputConstants.KEY_LSUPER)
-                || InputConstants.isKeyDown(w, InputConstants.KEY_RSUPER);
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_LGUI)
+                || InputConstants.isKeyDown(InputConstants.KEY_RGUI);
     }
 }

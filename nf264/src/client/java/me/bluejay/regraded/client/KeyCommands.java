@@ -16,7 +16,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Rebindable keys for ReGraded, matching LevelHeaded's key-per-action pattern.
@@ -38,16 +37,16 @@ public final class KeyCommands {
     public static final KeyMapping TOGGLE_MARKERS = new KeyMapping(
             "key.regraded.markers",
             KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_Z,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_Z,
             CATEGORY
     );
 
     public static final KeyMapping ADD_NODE_PLAYER = new KeyMapping(
             "key.regraded.add_node_player",
             KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_V,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_V,
             CATEGORY
     );
 

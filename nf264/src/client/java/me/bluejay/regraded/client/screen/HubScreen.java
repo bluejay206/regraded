@@ -23,9 +23,9 @@ public final class HubScreen extends Screen {
         int x = (this.width - BTN_W) / 2;
         int y = this.height / 2 - 60;
 
-        add(x, y, "Configuration", () -> this.minecraft.setScreen(new ConfigScreen(this)));
-        add(x, y + (BTN_H + GAP), "Point List", () -> this.minecraft.setScreen(new PointsScreen(this)));
-        add(x, y + 2 * (BTN_H + GAP), "Import / Export", () -> this.minecraft.setScreen(new ImportExportScreen(this)));
+        add(x, y, "Configuration", () -> this.minecraft.gui.setScreen(new ConfigScreen(this)));
+        add(x, y + (BTN_H + GAP), "Point List", () -> this.minecraft.gui.setScreen(new PointsScreen(this)));
+        add(x, y + 2 * (BTN_H + GAP), "Import / Export", () -> this.minecraft.gui.setScreen(new ImportExportScreen(this)));
         add(x, y + 3 * (BTN_H + GAP), "LevelHeaded Points", this::openLevelHeaded);
 
         this.addRenderableWidget(Button.builder(Component.literal("Close"), b -> this.onClose())
@@ -40,7 +40,7 @@ public final class HubScreen extends Screen {
         try {
             Class<?> cls = Class.forName("me.bluejay.levelheaded.client.screen.DataCollectorScreen");
             Screen screen = (Screen) cls.getDeclaredConstructor().newInstance();
-            this.minecraft.setScreen(screen);
+            this.minecraft.gui.setScreen(screen);
         } catch (Throwable t) {
             if (this.minecraft.player != null) {
                 this.minecraft.player.sendSystemMessage(

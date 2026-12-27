@@ -44,7 +44,7 @@ public class ReGradedClient implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
 
             if (stack.is(ModItems.HUB)) {
-                mc.setScreen(new HubScreen());
+                mc.gui.setScreen(new HubScreen());
                 return InteractionResult.SUCCESS;
             }
             if (stack.is(ModItems.ADD_NODE)) {

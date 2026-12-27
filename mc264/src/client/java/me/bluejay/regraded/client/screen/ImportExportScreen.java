@@ -48,14 +48,14 @@ public final class ImportExportScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Import from LevelHeaded"), b -> importFromLevelHeaded())
                 .bounds(x, y + 52, 200, 20)
                 .build());
-        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.setScreen(parent))
+        this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.minecraft.gui.setScreen(parent))
                 .bounds(x, y + 88, 200, 20)
                 .build());
     }
 
     @Override
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         if (!status.isEmpty()) {
             graphics.text(this.font, status, this.width / 2 - 140, this.height - 48, 0xFFA0A0A0, false);
         }
@@ -79,7 +79,7 @@ public final class ImportExportScreen extends Screen {
     }
 
     private void askPath(Consumer<Path> onChosen) {
-        this.minecraft.setScreen(new PathScreen(this, onChosen));
+        this.minecraft.gui.setScreen(new PathScreen(this, onChosen));
     }
 
     private void doImport(Path path) {
@@ -181,7 +181,7 @@ public final class ImportExportScreen extends Screen {
                     .bounds(x, y + 28, 80, 20)
                     .build());
             this.addRenderableWidget(Button.builder(Component.literal("Cancel"),
-                            b -> this.minecraft.setScreen(parent))
+                            b -> this.minecraft.gui.setScreen(parent))
                     .bounds(x + 86, y + 28, 80, 20)
                     .build());
         }
@@ -192,10 +192,10 @@ public final class ImportExportScreen extends Screen {
             try {
                 Path safe = confine(Path.of(text));
                 onChosen.accept(safe);
-                this.minecraft.setScreen(parent);
+                this.minecraft.gui.setScreen(parent);
             } catch (IOException e) {
                 parent.status = e.getMessage();
-                this.minecraft.setScreen(parent);
+                this.minecraft.gui.setScreen(parent);
             }
         }
 
