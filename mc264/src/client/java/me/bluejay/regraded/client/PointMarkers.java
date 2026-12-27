@@ -133,9 +133,26 @@ public final class PointMarkers {
         float x0 = (float) (x - cx);
         float y0 = (float) (y - cy);
         float z0 = (float) (z - cz);
-        // White column hanging down from the point. The coordinate sits at the top.
-        line(pose, lines, x0, y0 - 0.5f, z0, x0, y0, z0, 1.0f, 1.0f, 1.0f);
-        // Eight blue whiskers from the top, 0.25 long, 30 degrees off zenith.
+        // 0.1 box. The survey point sits at the top center, where the whiskers meet.
+        float half = 0.05f;
+        float top = y0;
+        float bot = y0 - 0.1f;
+        // Bottom face
+        line(pose, lines, x0 - half, bot, z0 - half, x0 + half, bot, z0 - half, 1, 1, 1);
+        line(pose, lines, x0 + half, bot, z0 - half, x0 + half, bot, z0 + half, 1, 1, 1);
+        line(pose, lines, x0 + half, bot, z0 + half, x0 - half, bot, z0 + half, 1, 1, 1);
+        line(pose, lines, x0 - half, bot, z0 + half, x0 - half, bot, z0 - half, 1, 1, 1);
+        // Top face
+        line(pose, lines, x0 - half, top, z0 - half, x0 + half, top, z0 - half, 1, 1, 1);
+        line(pose, lines, x0 + half, top, z0 - half, x0 + half, top, z0 + half, 1, 1, 1);
+        line(pose, lines, x0 + half, top, z0 + half, x0 - half, top, z0 + half, 1, 1, 1);
+        line(pose, lines, x0 - half, top, z0 + half, x0 - half, top, z0 - half, 1, 1, 1);
+        // Vertical edges
+        line(pose, lines, x0 - half, bot, z0 - half, x0 - half, top, z0 - half, 1, 1, 1);
+        line(pose, lines, x0 + half, bot, z0 - half, x0 + half, top, z0 - half, 1, 1, 1);
+        line(pose, lines, x0 + half, bot, z0 + half, x0 + half, top, z0 + half, 1, 1, 1);
+        line(pose, lines, x0 - half, bot, z0 + half, x0 - half, top, z0 + half, 1, 1, 1);
+        // Eight blue whiskers from the top center, 0.25 long, 30 degrees off zenith.
         float len = 0.25f;
         float pitch = (float) Math.toRadians(30);
         float horiz = len * (float) Math.sin(pitch);
@@ -144,7 +161,7 @@ public final class PointMarkers {
             float a = (float) (i * Math.PI / 4);
             float dx = horiz * (float) Math.cos(a);
             float dz = horiz * (float) Math.sin(a);
-            line(pose, lines, x0, y0, z0, x0 + dx, y0 + vert, z0 + dz, 0.3f, 0.6f, 1.0f);
+            line(pose, lines, x0, top, z0, x0 + dx, top + vert, z0 + dz, 0.3f, 0.6f, 1.0f);
         }
     }
 
