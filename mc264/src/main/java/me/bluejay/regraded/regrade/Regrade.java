@@ -208,9 +208,14 @@ public final class Regrade {
 
     private static int mapColor(net.minecraft.world.level.block.state.BlockState mat) {
         if (mat == null) return 0xFFCCCCCC;
-        var c = mat.getMapColor(null, null);
-        if (c == null) return 0xFFCCCCCC;
-        return 0xFF000000 | c.col;
+        try {
+            // 26.4 MapColor is on the block. Fall back to a hash if the lookup fails.
+            var c = mat.getBlock().defaultMapColor();
+            if (c != null) return 0xFF000000 | c.col;
+        } catch (Throwable ignored) {}
+        // Hash fallback so different blocks are distinguishable.
+        int h = mat.getBlock().hashCode();
+        return 0xFF000000 | (h & 0xFFFFFF);
     }
 
     private static double bilinear(double e00, double e10, double e01, double e11, double fx, double fz) {
