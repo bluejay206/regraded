@@ -41,6 +41,44 @@ public final class BitColumns {
         return COLUMNS.size();
     }
 
+    public static void save(java.nio.file.Path file) throws java.io.IOException {
+        java.nio.file.Files.createDirectories(file.getParent());
+        try (var out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(java.nio.file.Files.newOutputStream(file)))) {
+            out.writeInt(COLUMNS.size());
+            for (var e : COLUMNS.entrySet()) {
+                out.writeLong(e.getKey());
+                BitGrid g = e.getValue();
+                out.writeBoolean(g.continuous());
+                if (g.continuous()) {
+                    out.writeFloat(g.e00());
+                    out.writeFloat(g.e10());
+                    out.writeFloat(g.e01());
+                    out.writeFloat(g.e11());
+                    out.writeInt(g.get(0, 0, 0));
+                }
+            }
+        }
+    }
+
+    public static void load(java.nio.file.Path file) throws java.io.IOException {
+        COLUMNS.clear();
+        if (!java.nio.file.Files.exists(file)) return;
+        try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(java.nio.file.Files.newInputStream(file)))) {
+            int n = in.readInt();
+            for (int i = 0; i < n; i++) {
+                long key = in.readLong();
+                boolean cont = in.readBoolean();
+                if (cont) {
+                    float e00 = in.readFloat(), e10 = in.readFloat(), e01 = in.readFloat(), e11 = in.readFloat();
+                    int mat = in.readInt();
+                    BitGrid g = new BitGrid(2);
+                    g.surfaceQuad(e00, e10, e01, e11, mat);
+                    COLUMNS.put(key, g);
+                }
+            }
+        }
+    }
+
     public static Iterable<Map.Entry<Long, BitGrid>> entries() {
         return COLUMNS.entrySet();
     }

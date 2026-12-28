@@ -189,10 +189,11 @@ public final class Regrade {
         // Follows the TIN exactly, no bit steps.
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, 2);
         float base = surfaceY;
+        int color = mapColor(mat);
         grid.surfaceQuad(
             (float)(e00 - base), (float)(e10 - base),
             (float)(e01 - base), (float)(e11 - base),
-            0xFFCCCCCC);
+            color);
 
 
         if (needsAbove) {
@@ -203,6 +204,13 @@ public final class Regrade {
         }
 
         return written;
+    }
+
+    private static int mapColor(net.minecraft.world.level.block.state.BlockState mat) {
+        if (mat == null) return 0xFFCCCCCC;
+        var c = mat.getMapColor(null, null);
+        if (c == null) return 0xFFCCCCCC;
+        return 0xFF000000 | c.col;
     }
 
     private static double bilinear(double e00, double e10, double e01, double e11, double fx, double fz) {

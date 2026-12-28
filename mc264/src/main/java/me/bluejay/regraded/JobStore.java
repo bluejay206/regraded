@@ -1,6 +1,7 @@
 package me.bluejay.regraded;
 
 import me.bluejay.regraded.core.ElevationGrid;
+import me.bluejay.regraded.core.BitColumns;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.TinSurface;
 import net.fabricmc.loader.api.FabricLoader;
@@ -57,11 +58,16 @@ public final class JobStore {
         return dir().resolve("points.csv");
     }
 
+    private static Path bitsFile() {
+        return dir().resolve("bits.bin");
+    }
+
     private static Path gridRecord() {
         return dir().resolve("grid.txt");
     }
 
     public static void load() {
+        try { BitColumns.load(bitsFile()); } catch (Exception ignored) {}
         if ("none".equals(worldId)) return;
         try {
             Path points = pointsFile();
@@ -89,6 +95,7 @@ public final class JobStore {
                 // Copy the bin into the world folder so each world owns its own copy.
                 Path local = dir().resolve(base + ".elev.bin");
                 Files.copy(source, local, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                try { BitColumns.save(bitsFile()); } catch (Exception ignored) {}
                 Files.writeString(gridRecord(), local.getFileName().toString(), StandardCharsets.UTF_8);
                 TinSurface.setGrid(ElevationGrid.load(local));
             } else {

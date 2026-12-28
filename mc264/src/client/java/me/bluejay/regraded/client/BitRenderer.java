@@ -45,6 +45,8 @@ public final class BitRenderer {
                 int by = BitColumns.unpackY(key);
                 int bz = BitColumns.unpackZ(key);
                 if (cam.distanceToSqr(bx + 0.5, by + 0.5, bz + 0.5) > 32 * 32) continue;
+                // Continuous path is 2 triangles per column. Greedy merge of
+                // adjacent same-material columns is the next step.
                 if (e.getValue().continuous()) {
                     drawContinuous(p, quads, cam, bx, by, bz, e.getValue());
                     continue;
