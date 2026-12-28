@@ -46,7 +46,13 @@ public final class BitRenderer {
                 int bz = BitColumns.unpackZ(key);
                 if (cam.distanceToSqr(bx + 0.5, by + 0.5, bz + 0.5) > 32 * 32) continue;
                 int faces = 0;
+                if (e.getValue().continuous()) {
+                    drawContinuous(p, quads, cam, bx, by, bz, e.getValue());
+                    continue;
+                }
+                int faces = 0;
                 for (BitGrid.Face f : e.getValue().faces()) {
+                    if (faces++ > 512) break;
                     if (faces++ > 512) break;
                     float wx0 = bx + f.x0();
                     float wy0 = by + f.y0();
@@ -63,6 +69,25 @@ public final class BitRenderer {
                 }
             }
         });
+    }
+
+    private static void drawContinuous(PoseStack.Pose pose, VertexConsumer quads, Vec3 cam,
+                                         int bx, int by, int bz, BitGrid g) {
+        float cx = (float) cam.x, cy = (float) cam.y, cz = (float) cam.z;
+        float x0 = bx - cx, z0 = bz - cz;
+        float x1 = x0 + 1, z1 = z0 + 1;
+        float y00 = by + g.e00() - cy;
+        float y10 = by + g.e10() - cy;
+        float y01 = by + g.e01() - cy;
+        float y11 = by + g.e11() - cy;
+        float r = 0.8f, gg = 0.8f, b = 0.8f;
+        // Two triangles
+        quads.addVertex(pose, x0, y00, z0).setColor(r, gg, b, 1f);
+        quads.addVertex(pose, x1, y10, z0).setColor(r, gg, b, 1f);
+        quads.addVertex(pose, x1, y11, z1).setColor(r, gg, b, 1f);
+        quads.addVertex(pose, x0, y00, z0).setColor(r, gg, b, 1f);
+        quads.addVertex(pose, x1, y11, z1).setColor(r, gg, b, 1f);
+        quads.addVertex(pose, x0, y01, z1).setColor(r, gg, b, 1f);
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer quads, Vec3 cam,

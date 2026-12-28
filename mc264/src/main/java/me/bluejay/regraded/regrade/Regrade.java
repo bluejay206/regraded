@@ -185,23 +185,15 @@ public final class Regrade {
             app.endBatch();
         }
 
-        // Standalone path: solid fill up to the TIN. Tracking is confirmed.
-        BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, RgSettings.bits());
-        int matId = 0xFFCC8800;
-        for (int bx = 0; bx < RgSettings.bits(); bx++) {
-            for (int bz = 0; bz < RgSettings.bits(); bz++) {
-                if (outside[bx][bz] || !valid[bx][bz]) {
-                    for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
-                    continue;
-                }
-                int localY = localYMap[bx][bz];
-                int localBit = localBitMap[bx][bz];
-                int fillTo = localY > surfaceY ? RgSettings.bits() - 1
-                        : localY == surfaceY ? localBit : -1;
-                for (int by = 0; by <= fillTo; by++) grid.set(bx, by, bz, matId);
-                for (int by = fillTo + 1; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
-            }
-        }
+        // Standalone path: continuous surface from the four corner elevations.
+        // Follows the TIN exactly, no bit steps.
+        BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, 2);
+        float base = surfaceY;
+        grid.surfaceQuad(
+            (float)(e00 - base), (float)(e10 - base),
+            (float)(e01 - base), (float)(e11 - base),
+            0xFFCCCCCC);
+
 
         if (needsAbove) {
             written += shapeColumn(world, x, z, surfaceY + 1, mat, shaped, clip);

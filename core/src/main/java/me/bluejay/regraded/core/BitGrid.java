@@ -92,4 +92,29 @@ public final class BitGrid {
     }
 
     public record Face(float x0, float y0, float z0, float x1, float y1, float z1, int face, int material) {}
+
+    /**
+     * Continuous surface from four corner elevations (local 0..1).
+     * Emits two triangles that follow the TIN exactly, no bit steps.
+     */
+    public void surfaceQuad(float e00, float e10, float e01, float e11, int mat) {
+        clear();
+        // Store the four corners in the first four bits as a signal.
+        // The renderer checks for this and draws a continuous quad.
+        set(0, 0, 0, mat);
+        // Encode elevations as material on a sentinel. Simpler: just
+        // keep the elevations on the grid object.
+        this.e00 = e00; this.e10 = e10; this.e01 = e01; this.e11 = e11;
+        this.continuous = true;
+        cachedFaces = null;
+    }
+
+    public boolean continuous() { return continuous; }
+    public float e00() { return e00; }
+    public float e10() { return e10; }
+    public float e01() { return e01; }
+    public float e11() { return e11; }
+
+    private boolean continuous;
+    private float e00, e10, e01, e11;
 }
