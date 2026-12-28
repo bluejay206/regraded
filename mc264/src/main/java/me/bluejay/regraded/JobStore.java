@@ -130,6 +130,7 @@ public final class JobStore {
     }
 
     public static void save() {
+        try { BitColumns.save(bitsFile()); } catch (Exception ignored) {}
         if ("none".equals(worldId)) return;
         try {
             Files.createDirectories(dir());

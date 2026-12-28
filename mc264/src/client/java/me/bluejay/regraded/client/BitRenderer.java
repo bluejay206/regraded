@@ -80,7 +80,11 @@ public final class BitRenderer {
         float y10 = by + g.e10() - cy;
         float y01 = by + g.e01() - cy;
         float y11 = by + g.e11() - cy;
-        float r = 0.8f, gg = 0.8f, b = 0.8f;
+        int mat = g.get(0, 0, 0);
+        float r = ((mat >> 16) & 0xFF) / 255f;
+        float gg = ((mat >> 8) & 0xFF) / 255f;
+        float b = (mat & 0xFF) / 255f;
+        if (mat < 0x100) { r = 0.8f; gg = 0.8f; b = 0.8f; }
         // Two triangles
         quads.addVertex(pose, x0, y00, z0).setColor(r, gg, b, 1f);
         quads.addVertex(pose, x1, y10, z0).setColor(r, gg, b, 1f);
