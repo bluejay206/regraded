@@ -94,6 +94,27 @@ public final class RgCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Cleared " + n + " bit columns."), false);
                                     return 1;
                                 }))
+                        .then(Commands.literal("bittestchunk")
+                                .executes(ctx -> {
+                                    var player = ctx.getSource().getPlayer();
+                                    if (player == null) return 0;
+                                    var pos = player.blockPosition();
+                                    int cx = pos.getX() >> 4 << 4;
+                                    int cz = pos.getZ() >> 4 << 4;
+                                    int y = pos.getY();
+                                    int n = 0;
+                                    for (int x = cx; x < cx + 16; x++) {
+                                        for (int z = cz; z < cz + 16; z++) {
+                                            var grid = BitColumns.getOrCreate(x, y, z, 16);
+                                            grid.clear();
+                                            grid.fillTo(8, 0xFF888888);
+                                            n++;
+                                        }
+                                    }
+                                    final int count = n;
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Bit test chunk: " + count + " columns at y=" + y), false);
+                                    return 1;
+                                }))
                         .then(Commands.literal("bittest")
                                 .executes(ctx -> {
                                     var player = ctx.getSource().getPlayer();
