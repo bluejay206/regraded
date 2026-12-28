@@ -185,22 +185,19 @@ public final class Regrade {
             app.endBatch();
         }
 
-        // Standalone path: write the same fill into BitColumns so the mesh is visible
-        // without an external applicator.
+        // Standalone path: a thin surface at the TIN elevation so the shape is obvious.
+        // Solid fill below the surface can be restored once the tracking is confirmed.
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, RgSettings.bits());
-        int matId = mat == null ? 0xFF888888 : mat.hashCode() & 0xFFFFFF;
+        int matId = 0xFFCC8800; // fixed orange for verification
         for (int bx = 0; bx < RgSettings.bits(); bx++) {
             for (int bz = 0; bz < RgSettings.bits(); bz++) {
-                if (outside[bx][bz] || !valid[bx][bz]) {
-                    for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
-                    continue;
-                }
+                for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
+                if (outside[bx][bz] || !valid[bx][bz]) continue;
                 int localY = localYMap[bx][bz];
                 int localBit = localBitMap[bx][bz];
-                int fillTo = localY > surfaceY ? RgSettings.bits() - 1
-                        : localY == surfaceY ? localBit : -1;
-                for (int by = 0; by <= fillTo; by++) grid.set(bx, by, bz, matId);
-                for (int by = fillTo + 1; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
+                if (localY == surfaceY) {
+                    grid.set(bx, localBit, bz, matId);
+                }
             }
         }
 
