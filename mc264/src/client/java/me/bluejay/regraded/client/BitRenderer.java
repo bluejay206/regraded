@@ -45,14 +45,12 @@ public final class BitRenderer {
                 int by = BitColumns.unpackY(key);
                 int bz = BitColumns.unpackZ(key);
                 if (cam.distanceToSqr(bx + 0.5, by + 0.5, bz + 0.5) > 32 * 32) continue;
-                int faces = 0;
                 if (e.getValue().continuous()) {
                     drawContinuous(p, quads, cam, bx, by, bz, e.getValue());
                     continue;
                 }
                 int faces = 0;
                 for (BitGrid.Face f : e.getValue().faces()) {
-                    if (faces++ > 512) break;
                     if (faces++ > 512) break;
                     float wx0 = bx + f.x0();
                     float wy0 = by + f.y0();
