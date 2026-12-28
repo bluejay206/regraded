@@ -185,19 +185,21 @@ public final class Regrade {
             app.endBatch();
         }
 
-        // Standalone path: a thin surface at the TIN elevation so the shape is obvious.
-        // Solid fill below the surface can be restored once the tracking is confirmed.
+        // Standalone path: solid fill up to the TIN. Tracking is confirmed.
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, RgSettings.bits());
-        int matId = 0xFFCC8800; // fixed orange for verification
+        int matId = 0xFFCC8800;
         for (int bx = 0; bx < RgSettings.bits(); bx++) {
             for (int bz = 0; bz < RgSettings.bits(); bz++) {
-                for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
-                if (outside[bx][bz] || !valid[bx][bz]) continue;
+                if (outside[bx][bz] || !valid[bx][bz]) {
+                    for (int by = 0; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
+                    continue;
+                }
                 int localY = localYMap[bx][bz];
                 int localBit = localBitMap[bx][bz];
-                if (localY == surfaceY) {
-                    grid.set(bx, localBit, bz, matId);
-                }
+                int fillTo = localY > surfaceY ? RgSettings.bits() - 1
+                        : localY == surfaceY ? localBit : -1;
+                for (int by = 0; by <= fillTo; by++) grid.set(bx, by, bz, matId);
+                for (int by = fillTo + 1; by < RgSettings.bits(); by++) grid.set(bx, by, bz, 0);
             }
         }
 
