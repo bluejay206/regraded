@@ -3,6 +3,7 @@ package me.bluejay.regraded.regrade;
 import me.bluejay.regraded.RgSettings;
 
 import me.bluejay.regraded.bits.BitApplicator;
+import me.bluejay.regraded.block.ModBlocks;
 import me.bluejay.regraded.core.BitColumns;
 import me.bluejay.regraded.core.BitGrid;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
@@ -190,6 +191,7 @@ public final class Regrade {
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, 2);
         float base = surfaceY;
         int color = mapColor(mat);
+        world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), ModBlocks.BIT_BLOCK.defaultBlockState(), 3);
         grid.surfaceQuad(
             (float)(e00 - base), (float)(e10 - base),
             (float)(e01 - base), (float)(e11 - base),
