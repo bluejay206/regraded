@@ -188,7 +188,7 @@ public final class Regrade {
 
         // Bit-level surface. Resolution from RgSettings (default 16).
         // Each bit column is filled to the interpolated elevation.
-        world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), mat, 3);
+        world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), ModBlocks.BIT_BLOCK.defaultBlockState(), 3);
         int res = RgSettings.bits();
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, res);
         float base = surfaceY;
