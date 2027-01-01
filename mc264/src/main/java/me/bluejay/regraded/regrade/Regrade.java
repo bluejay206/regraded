@@ -188,10 +188,11 @@ public final class Regrade {
 
         // Standalone path: continuous surface from the four corner elevations.
         // Follows the TIN exactly, no bit steps.
+        // Full-height material block. Bit-level write is the next step.
+        world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), mat, 3);
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, 2);
         float base = surfaceY;
         int color = mapColor(mat);
-        world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), ModBlocks.BIT_BLOCK.defaultBlockState(), 3);
         grid.surfaceQuad(
             (float)(e00 - base), (float)(e10 - base),
             (float)(e01 - base), (float)(e11 - base),
