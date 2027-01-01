@@ -38,6 +38,7 @@ public class ReGradedClient implements ClientModInitializer {
             String id = worldId(client);
             JobStore.enter(id);
             LOGGER.info("ReGraded loaded {} points for world {}", Points.size(), id);
+            me.bluejay.regraded.client.bake.BakeQueue.markDirty();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> JobStore.leave());
 

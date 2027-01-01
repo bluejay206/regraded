@@ -39,14 +39,7 @@ public final class BitRenderer {
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack pose = context.poseStack();
 
-        ParallelMesh.request(cam);
-        List<float[]> ready = ParallelMesh.ready();
         collector.submitCustomGeometry(pose, RenderTypes.debugFilledBox(), (p, quads) -> {
-            for (float[] v : ready) {
-                for (int i = 0; i < v.length; i += 6) {
-                    quads.addVertex(p, v[i], v[i+1], v[i+2]).setColor(v[i+3], v[i+4], v[i+5], 1f);
-                }
-            }
             for (Map.Entry<Long, BitGrid> e : BitColumns.entries()) {
                 long key = e.getKey();
                 int bx = BitColumns.unpackX(key);
