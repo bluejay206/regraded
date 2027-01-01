@@ -186,17 +186,23 @@ public final class Regrade {
             app.endBatch();
         }
 
-        // Standalone path: continuous surface from the four corner elevations.
-        // Follows the TIN exactly, no bit steps.
-        // Full-height material block. Bit-level write is the next step.
+        // Bit-level surface. Resolution from RgSettings (default 16).
+        // Each bit column is filled to the interpolated elevation.
         world.setBlock(new net.minecraft.core.BlockPos(x, surfaceY, z), mat, 3);
-        BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, 2);
+        int res = RgSettings.bits();
+        BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, res);
         float base = surfaceY;
         int color = mapColor(mat);
-        grid.surfaceQuad(
-            (float)(e00 - base), (float)(e10 - base),
-            (float)(e01 - base), (float)(e11 - base),
-            color);
+        for (int bz = 0; bz < res; bz++) {
+            float tz = (bz + 0.5f) / res;
+            for (int bx = 0; bx < res; bx++) {
+                float tx = (bx + 0.5f) / res;
+                float e = (float)((1 - tx) * (1 - tz) * e00 + tx * (1 - tz) * e10
+                                + (1 - tx) * tz * e01 + tx * tz * e11);
+                int h = Math.max(0, Math.min(res, (int) Math.ceil((e - base) * res)));
+                for (int by = 0; by < h; by++) grid.set(bx, by, bz, color);
+            }
+        }
 
 
         if (needsAbove) {
