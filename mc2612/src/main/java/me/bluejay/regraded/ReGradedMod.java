@@ -2,6 +2,7 @@ package me.bluejay.regraded;
 
 import me.bluejay.regraded.bits.BitApplicator;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
+import me.bluejay.regraded.bits.StandaloneApplicator;
 import me.bluejay.regraded.command.RgCommands;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -26,8 +27,8 @@ public class ReGradedMod implements ModInitializer {
             BitApplicator.set(new ChiselsAndBitsApplicator());
             LOGGER.info("Chisels & Bits detected. Bit applicator installed (API resolved on first use).");
         } else {
-            BitApplicator.set(BitApplicator.NONE);
-            LOGGER.info("Chisels & Bits not present. Regrade will queue only.");
+            BitApplicator.set(new StandaloneApplicator());
+            LOGGER.info("Standalone applicator installed.");
         }
         RgCommands.register();
         ModItems.register();
