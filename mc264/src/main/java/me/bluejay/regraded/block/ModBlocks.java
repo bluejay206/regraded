@@ -12,14 +12,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 public final class ModBlocks {
-    public static final Block BIT_BLOCK = Registry.register(
-            BuiltInRegistries.BLOCK,
-            ReGradedMod.id("bit_block"),
-            new BitBlock(BlockBehaviour.Properties.of()
-                    .setId(ResourceKey.create(Registries.BLOCK, ReGradedMod.id("bit_block")))
+    private static final ResourceKey<Block> BIT_BLOCK_KEY =
+            ResourceKey.create(Registries.BLOCK, ReGradedMod.id("bit_block"));
+
+    public static final Block BIT_BLOCK = register(
+            BIT_BLOCK_KEY,
+            props -> new BitBlock(props),
+            BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(1.5f)
-                    .noOcclusion()));
+                    .noOcclusion());
 
     public static final BlockEntityType<BitBlockEntity> BIT_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -27,6 +29,13 @@ public final class ModBlocks {
             FabricBlockEntityTypeBuilder.create(BitBlockEntity::new, BIT_BLOCK).build());
 
     private ModBlocks() {}
+
+    private static Block register(ResourceKey<Block> key,
+                                  java.util.function.Function<BlockBehaviour.Properties, Block> factory,
+                                  BlockBehaviour.Properties props) {
+        Block block = factory.apply(props.setId(key));
+        return Registry.register(BuiltInRegistries.BLOCK, key, block);
+    }
 
     public static void register() {
         // force class load
