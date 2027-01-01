@@ -56,11 +56,12 @@ public final class BitRenderer {
                     float wx1 = bx + f.x1();
                     float wy1 = by + f.y1();
                     float wz1 = bz + f.z1();
-                    // Material color for now. Later this samples the block texture.
-                    float r = ((f.material() >> 16) & 0xFF) / 255f;
-                    float g = ((f.material() >> 8) & 0xFF) / 255f;
-                    float b = (f.material() & 0xFF) / 255f;
-                    if (f.material() < 0x100) { r = 0.6f; g = 0.6f; b = 0.6f; }
+                    // Block id stored. Use the block's map color until texture UVs are wired.
+                    var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(f.material());
+                    int rgb = block.defaultMapColor().col;
+                    float r = ((rgb >> 16) & 0xFF) / 255f;
+                    float g = ((rgb >> 8) & 0xFF) / 255f;
+                    float b = (rgb & 0xFF) / 255f;
                     quad(p, quads, cam, wx0, wy0, wz0, wx1, wy1, wz1, f.face(), r, g, b);
                 }
             }
