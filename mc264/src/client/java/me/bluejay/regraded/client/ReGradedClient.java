@@ -3,6 +3,7 @@ package me.bluejay.regraded.client;
 import me.bluejay.regraded.JobStore;
 import me.bluejay.regraded.ModItems;
 import me.bluejay.regraded.RgSettings;
+import me.bluejay.regraded.client.bake.BakeQueue;
 import me.bluejay.regraded.client.screen.HubScreen;
 
 import me.bluejay.regraded.core.Points;
@@ -30,6 +31,8 @@ public class ReGradedClient implements ClientModInitializer {
         PointMarkers.registerRender();
         BitRenderer.register();
         KeyCommands.register();
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> BakeQueue.tick(client));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             String id = worldId(client);
@@ -119,6 +122,7 @@ public class ReGradedClient implements ClientModInitializer {
         }
         Points.list().removeAt(idx);
         JobStore.save();
+        BakeQueue.markDirty();
         mc.player.sendSystemMessage(Component.literal("Removed marker."));
         return InteractionResult.SUCCESS;
     }

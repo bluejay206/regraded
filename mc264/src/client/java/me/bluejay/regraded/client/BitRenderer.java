@@ -3,6 +3,7 @@ package me.bluejay.regraded.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.bluejay.regraded.core.BitColumns;
+import java.util.List;
 import me.bluejay.regraded.core.BitGrid;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -38,19 +39,21 @@ public final class BitRenderer {
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack pose = context.poseStack();
 
+        ParallelMesh.request(cam);
+        List<float[]> ready = ParallelMesh.ready();
         collector.submitCustomGeometry(pose, RenderTypes.debugFilledBox(), (p, quads) -> {
+            for (float[] v : ready) {
+                for (int i = 0; i < v.length; i += 6) {
+                    quads.addVertex(p, v[i], v[i+1], v[i+2]).setColor(v[i+3], v[i+4], v[i+5], 1f);
+                }
+            }
             for (Map.Entry<Long, BitGrid> e : BitColumns.entries()) {
                 long key = e.getKey();
                 int bx = BitColumns.unpackX(key);
                 int by = BitColumns.unpackY(key);
                 int bz = BitColumns.unpackZ(key);
                 if (cam.distanceToSqr(bx + 0.5, by + 0.5, bz + 0.5) > 32 * 32) continue;
-                // Continuous path is 2 triangles per column. Greedy merge of
-                // adjacent same-material columns is the next step.
-                if (e.getValue().continuous()) {
-                    drawContinuous(p, quads, cam, bx, by, bz, e.getValue());
-                    continue;
-                }
+                if (e.getValue().continuous()) continue;
                 int faces = 0;
                 for (BitGrid.Face f : e.getValue().faces()) {
                     if (faces++ > 512) break;

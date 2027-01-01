@@ -6,6 +6,7 @@ import me.bluejay.regraded.ModItems;
 import me.bluejay.regraded.ReGradedMod;
 import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.client.input.KeyInput;
+import me.bluejay.regraded.client.bake.BakeQueue;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -71,6 +72,7 @@ public final class KeyCommands {
         String id = "N" + (Points.size() + 1);
         Points.list().add(new SurveyPoint(id, easting, northing, elevation, "rod"));
         JobStore.save();
+        BakeQueue.markDirty();
         mc.player.sendSystemMessage(Component.literal(
                 String.format("Added node %s at player %.1f, %.1f, %.1f", id, easting, northing, elevation)));
     }

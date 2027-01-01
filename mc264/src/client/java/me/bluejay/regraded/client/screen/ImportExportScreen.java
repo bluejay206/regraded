@@ -1,6 +1,7 @@
 package me.bluejay.regraded.client.screen;
 
 import me.bluejay.regraded.JobStore;
+import me.bluejay.regraded.client.bake.BakeQueue;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import me.bluejay.regraded.core.TinSurface;
@@ -99,6 +100,7 @@ public final class ImportExportScreen extends Screen {
             JobStore.useGridFor(safe);
             String grid = TinSurface.grid() != null ? " + grid" : "";
             status = "Imported " + n + " points (total " + Points.size() + ")" + grid;
+            BakeQueue.markDirty();
         } catch (Exception e) {
             status = "Import failed: " + e.getMessage();
         }
@@ -143,6 +145,7 @@ public final class ImportExportScreen extends Screen {
             }
             JobStore.save();
             status = "Copied " + added + " points from LevelHeaded";
+            BakeQueue.markDirty();
         } catch (Throwable t) {
             status = "LevelHeaded is not loaded";
         }
