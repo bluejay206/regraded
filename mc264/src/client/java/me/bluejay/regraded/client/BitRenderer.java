@@ -131,8 +131,8 @@ public final class BitRenderer {
                             float x2, float y2, float z2,
                             float r, float g, float b) {
         // UV samples a solid region of the block atlas.
-        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f).setUv(0.0f, 0.0f);
-        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f).setUv(1.0f, 0.0f);
-        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f).setUv(1.0f, 1.0f);
+        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f).setUv(0.0f, 0.0f).setUv2(0, 0).setNormal(0f, 1f, 0f);
+        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f).setUv(1.0f, 0.0f).setUv2(0, 0).setNormal(0f, 1f, 0f);
+        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f).setUv(1.0f, 1.0f).setUv2(0, 0).setNormal(0f, 1f, 0f);
     }
 }
