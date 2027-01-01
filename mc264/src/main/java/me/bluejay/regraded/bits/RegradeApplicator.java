@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Standalone bit applicator. Writes into BitColumns so the mesh can draw
  * the surface without C&B or LittleTiles. Installed when neither is present.
  */
-public final class StandaloneApplicator implements BitApplicator {
+public final class RegradeApplicator implements BitApplicator {
     private BlockPos batchPos;
     private BitGrid batch;
 
@@ -52,5 +52,10 @@ public final class StandaloneApplicator implements BitApplicator {
         if (color == null) return 0xFFCCCCCC;
         int rgb = color.col;
         return 0xFF000000 | rgb;
+    }
+
+    /** Clear all modified columns so the world reverts to vanilla. */
+    public static void flush() {
+        me.bluejay.regraded.core.BitColumns.clear();
     }
 }

@@ -7,7 +7,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /** Standalone applicator for 1.21.1 (Yarn). Writes into BitColumns. */
-public final class StandaloneApplicator implements BitApplicator {
+public final class RegradeApplicator implements BitApplicator {
     @Override public boolean isAvailable() { return true; }
 
     @Override
@@ -23,5 +23,10 @@ public final class StandaloneApplicator implements BitApplicator {
         if (grid == null) return false;
         grid.set(x, y, z, 0);
         return true;
+    }
+
+    /** Clear all modified columns so the world reverts to vanilla. */
+    public static void flush() {
+        me.bluejay.regraded.core.BitColumns.clear();
     }
 }

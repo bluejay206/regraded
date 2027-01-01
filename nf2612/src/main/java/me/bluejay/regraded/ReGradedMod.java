@@ -3,7 +3,7 @@ package me.bluejay.regraded;
 import me.bluejay.regraded.bits.BitApplicator;
 import me.bluejay.regraded.bits.ChiselsAndBitsApplicator;
 import me.bluejay.regraded.bits.LittleTilesApplicator;
-import me.bluejay.regraded.bits.StandaloneApplicator;
+import me.bluejay.regraded.bits.RegradeApplicator;
 import me.bluejay.regraded.command.RgCommands;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -31,7 +31,7 @@ public final class ReGradedMod {
             BitApplicator.set(new ChiselsAndBitsApplicator());
             LOGGER.info("Chisels & Bits detected. Bit applicator installed (API resolved on first use).");
         } else {
-            BitApplicator.set(new StandaloneApplicator());
+            BitApplicator.set(new RegradeApplicator());
             LOGGER.info("No bit mod present. Regrade will queue only.");
         }
         ModItems.ITEMS.register(modBus);

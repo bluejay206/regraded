@@ -3,6 +3,7 @@ package me.bluejay.regraded.command;
 import net.minecraft.commands.arguments.StringArgument;
 import me.bluejay.regraded.RgSettings;
 import me.bluejay.regraded.JobStore;
+import me.bluejay.regraded.bits.RegradeApplicator;
 import me.bluejay.regraded.core.BitColumns;
 import me.bluejay.regraded.core.BitGrid;
 import me.bluejay.regraded.core.Points;
@@ -90,7 +91,7 @@ public final class RgCommands {
                         .then(Commands.literal("bitclear")
                                 .executes(ctx -> {
                                     int n = BitColumns.size();
-                                    BitColumns.clear();
+                                    RegradeApplicator.flush();
                                     ctx.getSource().sendSuccess(() -> Component.literal("Cleared " + n + " bit columns."), false);
                                     return 1;
                                 }))
