@@ -210,6 +210,22 @@ public final class Regrade {
         }
 
 
+        // Solid material below the surface, air above.
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int dy = 1; dy <= 4; dy++) {
+            BlockPos above = new BlockPos(x, surfaceY + dy, z);
+            if (!world.getBlockState(above).isAir() && !BlockFilter.isIgnored(world.getBlockState(above))) {
+                world.setBlock(above, air, 3);
+            }
+        }
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPos under = new BlockPos(x, surfaceY - dy, z);
+            BlockState underState = world.getBlockState(under);
+            if (!underState.isAir() && !BlockFilter.isIgnored(underState) && underState.getBlock() != ModBlocks.BIT_BLOCK) {
+                world.setBlock(under, mat, 3);
+            }
+        }
+
         if (needsAbove) {
             written += shapeColumn(world, x, z, surfaceY + 1, mat, shaped, clip);
         }
