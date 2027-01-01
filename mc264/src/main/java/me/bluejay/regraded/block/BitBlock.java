@@ -12,8 +12,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /** Block that holds a bit grid. Collision follows the filled bits. */
 public final class BitBlock extends BaseEntityBlock {
+    private static final Map<Long, VoxelShape> SHAPES = new ConcurrentHashMap<>();
+
     public BitBlock(Properties props) {
         super(props);
     }
@@ -30,8 +35,13 @@ public final class BitBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        long key = pos.asLong();
+        VoxelShape cached = SHAPES.get(key);
+        if (cached != null) return cached;
+
         BitGrid grid = BitColumns.get(pos.getX(), pos.getY(), pos.getZ());
         if (grid == null) return Shapes.block();
+
         int res = grid.resolution;
         float step = 1.0f / res;
         VoxelShape shape = Shapes.empty();
@@ -49,6 +59,17 @@ public final class BitBlock extends BaseEntityBlock {
                 }
             }
         }
-        return shape.isEmpty() ? Shapes.block() : shape;
+        if (shape.isEmpty()) shape = Shapes.block();
+        SHAPES.put(key, shape);
+        return shape;
+    }
+
+    /** Clear the cached shape when a grid is rebuilt. */
+    public static void invalidate(int x, int y, int z) {
+        SHAPES.remove(BlockPos.asLong(x, y, z));
+    }
+
+    public static void invalidateAll() {
+        SHAPES.clear();
     }
 }

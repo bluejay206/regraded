@@ -193,6 +193,7 @@ public final class Regrade {
         if (!world.getBlockState(below).isAir() && !BlockFilter.isIgnored(world.getBlockState(below))) {
             world.setBlock(below, ModBlocks.BIT_BLOCK.defaultBlockState(), 3);
         }
+        me.bluejay.regraded.block.BitBlock.invalidate(x, surfaceY, z);
         int res = RgSettings.bits();
         BitGrid grid = BitColumns.getOrCreate(x, surfaceY, z, res);
         float base = surfaceY;
