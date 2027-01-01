@@ -101,12 +101,12 @@ function Build-Target {
     & .\gradlew.bat ":${Tgt}:build" > $Log 2>&1
     if ($LASTEXITCODE -eq 0) {
         $script:Results[$Tgt] = "pass"
-        Write-Host "[$Tgt SUCCESS]"
+        Write-Host "[$Tgt SUCCESS]" -ForegroundColor Green
         return $true
     } else {
         $script:Results[$Tgt] = "fail"
         $script:Overall = "fail"
-        Write-Host "[$Tgt FAILED] log: $Log"
+        Write-Host "[$Tgt FAILED] log: $Log" -ForegroundColor Red
         return $false
     }
 }

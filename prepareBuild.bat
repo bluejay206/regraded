@@ -198,10 +198,10 @@ set "LOG=build_%TGT%_%dt:~2,6%_%dt:~8,4%_b%BUILD_NUM%.log"
 call gradlew :%TGT%:build > "!LOG!" 2>&1
 if !errorlevel! equ 0 (
     set %RESVAR%=pass
-    echo [%TGT% SUCCESS]
+    echo [32m[%TGT% SUCCESS][0m
 ) else (
     set %RESVAR%=fail
     set OVERALL=fail
-    echo [%TGT% FAILED] log: !LOG!
+    echo [31m[%TGT% FAILED][0m log: !LOG!
 )
 goto :eof
