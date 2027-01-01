@@ -53,7 +53,7 @@ public final class BakeQueue {
     }
 
     private static void start(Minecraft client) {
-        List<SurveyPoint> points = Points.list().all();
+        List<SurveyPoint> points = Points.list().points();
         if (points.isEmpty()) {
             dirty = false;
             return;
@@ -82,7 +82,7 @@ public final class BakeQueue {
     }
 
     private static void bakeSlice(int from, int to) {
-        List<SurveyPoint> points = Points.list().all();
+        List<SurveyPoint> points = Points.list().points();
         for (int i = from; i < to; i++) {
             int gx = i % width;
             int gz = i / width;
