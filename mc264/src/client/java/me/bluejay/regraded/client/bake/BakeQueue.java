@@ -1,6 +1,7 @@
 package me.bluejay.regraded.client.bake;
 
 import me.bluejay.regraded.core.ElevationGrid;
+import me.bluejay.regraded.core.TinSurface;
 import me.bluejay.regraded.core.Points;
 import me.bluejay.regraded.core.SurveyPoint;
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,7 @@ public final class BakeQueue {
         if (cursor >= total) {
             ElevationGrid grid = ElevationGrid.from(originE, originN, cellSize, width, height, data);
             GridHolder.set(grid);
+            TinSurface.setGrid(grid);
             dirty = false;
             data = null;
             client.gui.hud.setOverlayMessage(Component.literal("Bake complete"), false);
