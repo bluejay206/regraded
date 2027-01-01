@@ -4,6 +4,8 @@ import me.bluejay.regraded.ReGradedMod;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -14,6 +16,7 @@ public final class ModBlocks {
             BuiltInRegistries.BLOCK,
             ReGradedMod.id("bit_block"),
             new BitBlock(BlockBehaviour.Properties.of()
+                    .setId(ResourceKey.create(Registries.BLOCK, ReGradedMod.id("bit_block")))
                     .mapColor(MapColor.STONE)
                     .strength(1.5f)
                     .noOcclusion()));
