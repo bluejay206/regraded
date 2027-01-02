@@ -39,7 +39,7 @@ public final class BitRenderer {
         SubmitNodeCollector collector = context.submitNodeCollector();
         PoseStack pose = context.poseStack();
 
-        collector.submitCustomGeometry(pose, RenderTypes.debugFilledBox(), (p, quads) -> {
+        collector.submitCustomGeometry(pose, RenderTypes.entitySolid(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS), (p, quads) -> {
             for (Map.Entry<Long, BitGrid> e : BitColumns.entries()) {
                 long key = e.getKey();
                 int bx = BitColumns.unpackX(key);
@@ -131,8 +131,8 @@ public final class BitRenderer {
                             float x2, float y2, float z2,
                             float r, float g, float b) {
         // UV samples a solid region of the block atlas.
-        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f);
-        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f);
-        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f);
+        quads.addVertex(pose, x0 - cx, y0 - cy, z0 - cz).setColor(r, g, b, 1f).setUv(0.0f, 0.0f).setOverlay(0).setUv2(0xF0, 0xF0).setNormal(0f, 1f, 0f);
+        quads.addVertex(pose, x1 - cx, y1 - cy, z1 - cz).setColor(r, g, b, 1f).setUv(0.0f, 0.0f).setOverlay(0).setUv2(0xF0, 0xF0).setNormal(0f, 1f, 0f);
+        quads.addVertex(pose, x2 - cx, y2 - cy, z2 - cz).setColor(r, g, b, 1f).setUv(0.0f, 0.0f).setOverlay(0).setUv2(0xF0, 0xF0).setNormal(0f, 1f, 0f);
     }
 }
