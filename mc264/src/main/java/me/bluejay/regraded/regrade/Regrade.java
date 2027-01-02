@@ -202,6 +202,7 @@ public final class Regrade {
             double wz = z + (bz + 0.5) / res;
             for (int bx = 0; bx < res; bx++) {
                 double wx = x + (bx + 0.5) / res;
+                // Prefer TIN for bit-level; grid is coarse at cell size 1.
                 double e = TinSurface.elevationAt(pts, wx, -wz);
                 if (Double.isNaN(e)) continue;
                 int h = Math.max(0, Math.min(res, (int) Math.ceil((e - base) * res)));

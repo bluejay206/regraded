@@ -27,6 +27,15 @@ public final class TinSurface {
 
     public static String lastSource() { return lastSource; }
 
+    public static double elevationAtTin(List<SurveyPoint> points, double easting, double northing) {
+        if (points == null || points.isEmpty()) return Double.NaN;
+        if (points.size() == 1) return points.get(0).elevation();
+        Delaunay d = triangulation(points);
+        double e = d.elevationAt(easting, northing);
+        if (!Double.isNaN(e)) return e;
+        return d.nearestElevation(easting, northing);
+    }
+
     public static double elevationAt(List<SurveyPoint> points, double easting, double northing) {
         if (grid != null) {
             double g = grid.elevationAt(easting, northing);
