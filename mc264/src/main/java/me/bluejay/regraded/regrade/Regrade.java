@@ -199,11 +199,11 @@ public final class Regrade {
         float base = surfaceY;
         int blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(mat.getBlock());
         for (int bz = 0; bz < res; bz++) {
-            float tz = (bz + 0.5f) / res;
+            double wz = z + (bz + 0.5) / res;
             for (int bx = 0; bx < res; bx++) {
-                float tx = (bx + 0.5f) / res;
-                float e = (float)((1 - tx) * (1 - tz) * e00 + tx * (1 - tz) * e10
-                                + (1 - tx) * tz * e01 + tx * tz * e11);
+                double wx = x + (bx + 0.5) / res;
+                double e = TinSurface.elevationAt(pts, wx, -wz);
+                if (Double.isNaN(e)) continue;
                 int h = Math.max(0, Math.min(res, (int) Math.ceil((e - base) * res)));
                 for (int by = 0; by < h; by++) grid.set(bx, by, bz, blockId);
             }
